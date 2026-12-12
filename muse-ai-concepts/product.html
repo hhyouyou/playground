@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="MUSE 白日梦境：AI 创作产品完整静态页面原型">
+  <title>MUSE · 白日梦境产品原型</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="product.css">
+</head>
+<body data-surface="sage">
+  <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3-1.2 3.3a4 4 0 0 1-2.4 2.4L5 10l3.4 1.2a4 4 0 0 1 2.4 2.4L12 17l1.2-3.4a4 4 0 0 1 2.4-2.4L19 10l-3.4-1.3a4 4 0 0 1-2.4-2.4L12 3Z"/><path d="m5 16-.6 1.7a2 2 0 0 1-1.2 1.2L1.5 20l1.7.6a2 2 0 0 1 1.2 1.2L5 23.5l.6-1.7a2 2 0 0 1 1.2-1.2l1.7-.6-1.7-.6a2 2 0 0 1-1.2-1.2L5 16Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5m5 5-5-5 5-5"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  </svg>
+
+  <nav class="review-bar product-review" aria-label="产品页面切换">
+    <div class="review-brand"><span class="review-dot"></span><strong>MUSE</strong><span>完整页面原型</span></div>
+    <div class="review-switcher">
+      <a href="#create" data-page="create" class="active"><span>01</span> 创作首页</a>
+      <a href="#generation" data-page="generation"><span>02</span> 任务状态</a>
+      <a href="#results" data-page="results"><span>03</span> 生成结果</a>
+      <a href="#edit" data-page="edit"><span>04</span> 连续修改</a>
+      <a href="#works" data-page="works"><span>05</span> 我的作品</a>
+      <a href="#credits" data-page="credits"><span>06</span> 积分记录</a>
+      <a href="#account" data-page="account"><span>07</span> 账号设置</a>
+      <a href="#login" data-page="login"><span>08</span> 邮箱登录</a>
+    </div>
+    <div class="surface-picker" aria-label="背景底色预览">
+      <span>底色</span>
+      <button type="button" data-surface-choice="warm" style="--swatch:#f7f2e9" title="暖白" aria-label="暖白背景" aria-pressed="false"></button>
+      <button type="button" data-surface-choice="neutral" style="--swatch:#f3f4f1" title="云雾白" aria-label="云雾白背景" aria-pressed="false"></button>
+      <button type="button" data-surface-choice="blue" style="--swatch:#edf3f6" title="晨雾蓝" aria-label="晨雾蓝背景" aria-pressed="false"></button>
+      <button class="active" type="button" data-surface-choice="sage" style="--swatch:#f0f3eb" title="鼠尾草" aria-label="鼠尾草背景" aria-pressed="true"></button>
+      <strong id="surface-name">鼠尾草</strong>
+    </div>
+    <a class="review-note" href="index.html#daydream">风格档案 ↗</a>
+  </nav>
+
+  <!-- 01 / 精修创作首页：沿用已确认的 07 视觉系统 -->
+  <main class="concept concept-daydream product-screen product-daydream active" id="create" data-product-screen="create">
+    <header class="daydream-topbar">
+      <a class="daydream-brand" href="#create"><span>✦</span><strong>MUSE</strong><small>DAYDREAM ATELIER</small></a>
+      <nav aria-label="产品导航"><a class="active" href="#create">做个白日梦</a><a href="#works" data-open-page="works">我的作品</a><a href="#create">灵感画廊</a></nav>
+      <div class="daydream-account"><span><i>✦</i> 100 枚梦境碎片</span><button type="button">Lin</button></div>
+    </header>
+    <section class="daydream-main">
+      <div class="daydream-copy">
+        <div class="daydream-eyebrow"><span></span>A LITTLE DREAM IN DAYLIGHT</div>
+        <h1>白日，<br>也适合<em>做梦。</em></h1>
+        <p class="daydream-lead">不必等到夜晚。<br>把一个念头、一种颜色，或一个模糊的画面告诉我。</p>
+        <section class="daydream-composer">
+          <div class="daydream-composer-heading"><span>今天，想做一个怎样的梦？</span><button type="button" class="prototype-action"><svg><use href="#i-sparkles"/></svg>帮我圆梦</button></div>
+          <textarea class="prompt-textarea" aria-label="今天想做一个怎样的梦">一间藏在森林里的玻璃小屋，清晨薄雾，阳光穿过树叶，时间在这里慢下来，像一场不愿醒来的梦</textarea>
+          <div class="daydream-styles"><button class="selected" type="button">晨光胶片</button><button type="button">柔光油画</button><button type="button">轻轻超现实</button></div>
+          <div class="daydream-compose-footer"><button class="daydream-reference prototype-action" type="button"><svg><use href="#i-plus"/></svg>添一段现实</button><a class="daydream-generate" href="#generation" data-open-page="generation"><span>做个白日梦</span><small>4 ✦</small><svg><use href="#i-arrow"/></svg></a></div>
+        </section>
+        <div class="daydream-example"><span>不必完整，梦本来就没有逻辑。</span><button type="button" data-prompt="一座漂浮在云海上的白色图书馆，阳光穿过拱形窗户，微风吹动书页，安静而明亮">给我一个梦的片段 <svg><use href="#i-arrow"/></svg></button></div>
+      </div>
+      <div class="daydream-visual" aria-label="日光梦境作品拼贴">
+        <span class="daydream-sun"></span><span class="daydream-orbit"></span><span class="daydream-star star-a">✦</span><span class="daydream-star star-b">✧</span>
+        <div class="daydream-note"><span>THE DAYDREAM COLLECTION</span><strong>把一瞬的心动，<br>留在日光里。</strong><small>VOL. 01 · MORNING MIST</small></div>
+        <figure class="daydream-arch"><img src="assets/forest.jpg" alt="晨雾森林白日梦"><figcaption><span>DREAM NO. 001</span><strong>雾起时，森林有了回声</strong><small>一个关于清晨的梦</small></figcaption></figure>
+        <figure class="daydream-polaroid"><img src="assets/landscape.jpg" alt="日光山湖梦境"><figcaption><span>另一个晴朗的梦</span><i>↗</i></figcaption></figure>
+        <div class="daydream-moon"><img src="assets/abstract.jpg" alt="柔和色彩梦境"><span>一点不真实</span></div>
+        <div class="daydream-sticker"><span>DAY</span><strong>dream</strong><small>EST. 2026</small></div>
+        <div class="daydream-handnote">“<br><span>这一刻，<br>时间慢一点。</span></div>
+      </div>
+    </section>
+    <footer class="daydream-footer"><div><span>YOUR DAYDREAM ARCHIVE</span><strong>12 个梦，被日光温柔收藏</strong></div><div class="daydream-steps"><span>说一个片段</span><i>→</i><span>选一张心动</span><i>→</i><span>慢慢改成喜欢</span></div><a href="#works" data-open-page="works">打开我的梦境画廊 <svg><use href="#i-arrow"/></svg></a></footer>
+  </main>
+
+  <!-- 02 / 生成任务状态 -->
+  <main class="product-screen generation-screen has-app-sidebar" id="generation" data-product-screen="generation">
+    <header class="daydream-topbar product-appbar"><a class="daydream-brand" href="#create"><span>✦</span><strong>MUSE</strong><small>DAYDREAM ATELIER</small></a><nav aria-label="产品导航"><a class="active" href="#create">做个白日梦</a><a href="#works" data-open-page="works">我的作品</a><a href="#create">灵感画廊</a></nav><div class="daydream-account"><span><i>✦</i> <b id="generation-credit-balance">96</b> 枚梦境碎片</span><button type="button">Lin</button></div></header>
+    <aside class="product-sidebar" aria-label="创作工作区导航"><a class="sidebar-new" href="#create" data-open-page="create"><svg><use href="#i-plus"/></svg><span>新建</span></a><nav class="sidebar-nav"><a class="active" href="#generation" data-open-page="generation"><svg><use href="#i-sparkles"/></svg><span>创作</span><i></i></a><a href="#works" data-archive-trigger data-archive-tab-target="recent" aria-expanded="false"><svg><use href="#i-grid"/></svg><span>作品</span><small>12</small></a><a href="#works" data-archive-trigger data-archive-tab-target="favorite" aria-expanded="false"><svg><use href="#i-heart"/></svg><span>收藏</span></a></nav><div class="sidebar-recents" aria-label="梦境档案" aria-hidden="true"><div class="archive-heading"><strong>梦境档案</strong><div><button class="archive-pin" type="button" aria-pressed="false">固定</button><button class="archive-close" type="button" aria-label="关闭梦境档案">×</button></div></div><label class="archive-search"><svg><use href="#i-search"/></svg><input type="search" placeholder="搜索一个梦……" aria-label="搜索最近项目"></label><div class="archive-tabs"><button class="active" type="button" data-archive-tab="recent">最近</button><button type="button" data-archive-tab="favorite">已收藏</button></div><div class="archive-list"><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="森林里的玻璃小屋"><img src="assets/forest.jpg" alt="森林项目"><span><strong>森林里的玻璃小屋</strong><small>刚刚编辑 · 6 个版本</small></span><i>♡</i></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="false" data-title="山湖日落"><img src="assets/landscape.jpg" alt="山湖项目"><span><strong>山湖日落</strong><small>昨天 · 4 个版本</small></span></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="城市漫游"><img src="assets/city.jpg" alt="城市项目"><span><strong>城市漫游</strong><small>5 天前 · 8 个版本</small></span><i>♥</i></a></div><p class="archive-empty" hidden>没有找到这个梦</p><a class="archive-all" href="#works" data-open-page="works">查看全部作品<svg><use href="#i-arrow"/></svg></a></div><div class="sidebar-bottom"><p>灵感会消散，<br>作品会留下。</p><a href="#account" data-open-page="account"><svg><use href="#i-settings"/></svg><span>设置</span></a></div></aside>
+    <div class="generation-workspace">
+      <div class="page-breadcrumb"><a href="#create"><svg><use href="#i-back"/></svg>返回创作</a><span>/</span><span>生成任务</span></div>
+      <div class="generation-heading"><div><span class="product-kicker">EVERY DREAM, ACCOUNTED FOR</span><h1>每一场梦，都有迹可循。</h1><p>知道正在发生什么，也知道下一步该做什么。</p></div><span class="generation-draft-state"><svg><use href="#i-check"/></svg>提示词与参考图草稿已保存</span></div>
+      <div class="generation-state-tabs" role="group" aria-label="任务状态预览"><span>状态预览</span><button class="active" type="button" data-generation-state="generating" aria-pressed="true">生成中</button><button type="button" data-generation-state="failed" aria-pressed="false">生成失败</button><button type="button" data-generation-state="insufficient" aria-pressed="false">积分不足</button><button type="button" data-generation-state="recovery" aria-pressed="false">任务恢复</button></div>
+      <div class="generation-panels">
+        <section class="generation-panel active" data-generation-panel="generating">
+          <div class="task-layout"><div class="generation-visual" aria-label="正在生成的装饰画面"><span class="task-orbit orbit-a"></span><span class="task-orbit orbit-b"></span><div class="task-arch"><span>✦</span><strong>正在收集<br>这场梦的色彩</strong><small>不显示虚假进度，只呈现真实任务阶段</small></div><i class="task-star star-a">✦</i><i class="task-star star-b">✧</i></div><div class="task-card task-status-card"><span class="task-status-badge running"><i></i>生成中</span><h2>让这个梦，慢慢成形。</h2><p>你不必一直停在这里。离开后任务仍会继续，完成后可以在作品中找到。</p><ol class="task-steps"><li class="done"><i><svg><use href="#i-check"/></svg></i><span><strong>任务已提交</strong><small>提示词与参数已保存</small></span></li><li class="done"><i><svg><use href="#i-check"/></svg></i><span><strong>资源已准备</strong><small>4 积分已冻结，不会重复扣除</small></span></li><li class="current"><i></i><span><strong>正在生成画面</strong><small>等待模型返回结果，没有虚假百分比</small></span></li><li><i></i><span><strong>整理并保存作品</strong><small>完成后自动放入当前项目</small></span></li></ol><div class="task-prompt">“一间藏在森林里的玻璃小屋，清晨薄雾，阳光穿过树叶……”</div><div class="task-actions"><button class="product-primary" type="button" data-open-page="works">转到我的作品<svg><use href="#i-arrow"/></svg></button><button class="prototype-action" type="button">取消任务</button></div><a class="task-demo-link" href="#results" data-open-page="results">原型演示：查看本次成功结果<svg><use href="#i-arrow"/></svg></a></div></div>
+        </section>
+        <section class="generation-panel" data-generation-panel="failed" hidden><div class="task-card failure-card"><span class="task-status-badge failed">生成失败</span><div class="failure-icon">☁<span>×</span></div><h2>这次梦没有成形。</h2><p>生成服务暂时不可用，本次没有产生图片。你的提示词、参考图和项目位置都已保留。</p><div class="refund-notice"><svg><use href="#i-check"/></svg><div><strong>4 积分已退回</strong><span>退回后可继续生成，可在积分记录中查看</span></div></div><div class="failure-actions"><button class="product-primary" type="button" data-generation-retry>重新生成<svg><use href="#i-arrow"/></svg></button><button type="button" data-open-page="create">修改提示词后重试</button><button type="button" data-open-page="credits">查看积分记录</button></div><details class="error-details"><summary>需要协助？查看任务信息</summary><p>任务编号 MUSE-20261212-001 · 失败阶段：模型生成<br>若多次失败，可将任务编号提供给支持人员。</p></details></div></section>
+        <section class="generation-panel" data-generation-panel="insufficient" hidden><div class="task-card credit-state-card"><span class="task-status-badge insufficient">积分不足</span><div class="credit-state-icon">✦<span>2</span></div><h2>还差一点点积分。</h2><p>本次生成需要 4 积分，当前余额为 2 积分。可以减少生成数量，或稍后再继续。</p><div class="credit-equation"><div><span>当前余额</span><strong>2</strong></div><i>→</i><div><span>本次需要</span><strong>4</strong></div><i>·</i><div><span>还差</span><strong>2</strong></div></div><div class="draft-preserved"><svg><use href="#i-check"/></svg>提示词、风格与参考图已保留，返回后无需重新填写</div><div class="credit-actions"><button class="product-primary" type="button" data-open-page="create">返回调整生成数量<svg><use href="#i-arrow"/></svg></button><button type="button" data-open-page="credits">查看积分记录</button></div><small class="payment-pending">充值功能暂未开放，因此这里不显示购买入口。</small></div></section>
+        <section class="generation-panel" data-generation-panel="recovery" hidden><div class="recovery-banner"><span>✦</span><div><strong>欢迎回来，已恢复你离开时的任务。</strong><p>任务状态来自服务端，不会因刷新或换页面重复提交、重复扣费。</p></div></div><div class="recovery-grid"><article class="recovery-card complete"><div class="recovery-card-heading"><span class="task-status-badge complete">已完成</span><small>离开期间完成</small></div><h2>森林里的玻璃小屋</h2><p>4 张图片已自动保存到原项目。</p><div class="recovery-thumbs"><img src="assets/forest.jpg" alt="森林结果"><img src="assets/landscape.jpg" alt="山湖结果"><img src="assets/architecture.jpg" alt="建筑结果"><img src="assets/city.jpg" alt="城市结果"></div><button class="product-primary" type="button" data-open-page="results">查看生成结果<svg><use href="#i-arrow"/></svg></button></article><article class="recovery-card"><div class="recovery-card-heading"><span class="task-status-badge running"><i></i>仍在生成</span><small>后台继续</small></div><h2>云海上的图书馆</h2><p>任务仍在运行，提示词和参考图草稿已一并恢复。</p><div class="recovery-placeholder"><span>✧</span><strong>无需重新提交</strong><small>完成后会保存在“我的作品”</small></div><button class="recovery-secondary" type="button" data-generation-target="generating">查看任务状态<svg><use href="#i-arrow"/></svg></button></article></div></section>
+      </div>
+    </div>
+  </main>
+
+  <!-- 03 / 生成结果 -->
+  <main class="product-screen results-screen has-app-sidebar" id="results" data-product-screen="results">
+    <header class="daydream-topbar product-appbar">
+      <a class="daydream-brand" href="#create"><span>✦</span><strong>MUSE</strong><small>DAYDREAM ATELIER</small></a>
+      <nav aria-label="产品导航"><a class="active" href="#create">做个白日梦</a><a href="#works" data-open-page="works">我的作品</a><a href="#create">灵感画廊</a></nav>
+      <div class="daydream-account"><span><i>✦</i> 96 枚梦境碎片</span><button type="button">Lin</button></div>
+    </header>
+    <aside class="product-sidebar" aria-label="创作工作区导航">
+      <a class="sidebar-new" href="#create" data-open-page="create"><svg><use href="#i-plus"/></svg><span>新建</span></a>
+      <nav class="sidebar-nav"><a class="active" href="#results" data-open-page="results"><svg><use href="#i-sparkles"/></svg><span>创作</span><i></i></a><a href="#works" data-archive-trigger data-archive-tab-target="recent" aria-expanded="false"><svg><use href="#i-grid"/></svg><span>作品</span><small>12</small></a><a href="#works" data-archive-trigger data-archive-tab-target="favorite" aria-expanded="false"><svg><use href="#i-heart"/></svg><span>收藏</span></a></nav>
+      <div class="sidebar-recents" aria-label="梦境档案" aria-hidden="true"><div class="archive-heading"><strong>梦境档案</strong><div><button class="archive-pin" type="button" aria-pressed="false">固定</button><button class="archive-close" type="button" aria-label="关闭梦境档案">×</button></div></div><label class="archive-search"><svg><use href="#i-search"/></svg><input type="search" placeholder="搜索一个梦……" aria-label="搜索最近项目"></label><div class="archive-tabs"><button class="active" type="button" data-archive-tab="recent">最近</button><button type="button" data-archive-tab="favorite">已收藏</button></div><div class="archive-list"><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="森林里的玻璃小屋"><img src="assets/forest.jpg" alt="森林项目"><span><strong>森林里的玻璃小屋</strong><small>刚刚编辑 · 6 个版本</small></span><i>♡</i></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="false" data-title="山湖日落"><img src="assets/landscape.jpg" alt="山湖项目"><span><strong>山湖日落</strong><small>昨天 · 4 个版本</small></span></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="城市漫游"><img src="assets/city.jpg" alt="城市项目"><span><strong>城市漫游</strong><small>5 天前 · 8 个版本</small></span><i>♥</i></a></div><p class="archive-empty" hidden>没有找到这个梦</p><a class="archive-all" href="#works" data-open-page="works">查看全部作品<svg><use href="#i-arrow"/></svg></a></div>
+      <div class="sidebar-bottom"><p>灵感会消散，<br>作品会留下。</p><a href="#account" data-open-page="account"><svg><use href="#i-settings"/></svg><span>设置</span></a></div>
+    </aside>
+    <div class="results-workspace">
+      <section class="results-main">
+        <div class="page-breadcrumb"><a href="#create"><svg><use href="#i-back"/></svg>返回创作</a><span>/</span><span>森林里的玻璃小屋</span></div>
+        <div class="results-heading"><div><span class="product-kicker">A DREAM, FOUR POSSIBILITIES</span><h1>选一个，继续做梦。</h1><p>先靠近一张心动，也可以随时对比四种可能。</p></div><span class="results-saved"><i></i>已自动收藏到本项目</span></div>
+        <div class="results-toolbar"><details class="focus-source"><summary><span>灵感来源</span><span class="source-excerpt">一间藏在森林里的玻璃小屋，清晨薄雾……</span><svg><use href="#i-down"/></svg></summary><div class="source-details"><p>“一间藏在森林里的玻璃小屋，清晨薄雾，阳光穿过树叶，时间在这里慢下来……”</p><span>晨光胶片 · 横向 3:2 · 4 张 · 4 积分</span></div></details><div class="results-view-switch" role="group" aria-label="结果布局"><button class="active" type="button" data-results-layout="focus" aria-pressed="true">聚焦</button><button type="button" data-results-layout="grid" aria-pressed="false">四图对比</button></div></div>
+        <section class="results-focus" aria-label="当前选中作品">
+          <figure class="focus-paper"><div class="focus-image-wrap"><img id="focus-image" src="assets/forest.jpg" alt="当前选中，晨雾森林"><span class="focus-number">DREAM <b id="focus-number">01</b></span><button class="focus-heart prototype-action" type="button" aria-label="收藏当前作品"><svg><use href="#i-heart"/></svg></button></div><figcaption><div><span id="focus-style">自然胶片 · 3:2</span><h2 id="focus-title">雾起时，森林有了回声</h2></div><small><i></i>当前心动</small></figcaption></figure>
+          <div class="focus-filmstrip" aria-label="四张候选作品"><button class="selected" type="button" data-result-option data-result="01" data-title="雾起时，森林有了回声" data-image="assets/forest.jpg"><span class="film-image"><img src="assets/forest.jpg" alt="候选一"></span><span><i>01</i>晨雾</span></button><button type="button" data-result-option data-result="02" data-title="日光落在山湖之间" data-image="assets/landscape.jpg"><span class="film-image"><img src="assets/landscape.jpg" alt="候选二"></span><span><i>02</i>日光</span></button><button type="button" data-result-option data-result="03" data-title="梦里的几何居所" data-image="assets/architecture.jpg"><span class="film-image"><img src="assets/architecture.jpg" alt="候选三"></span><span><i>03</i>几何</span></button><button type="button" data-result-option data-result="04" data-title="夜色降临以后" data-image="assets/city.jpg"><span class="film-image"><img src="assets/city.jpg" alt="候选四"></span><span><i>04</i>夜色</span></button></div>
+          <div class="focus-actions"><div><button class="prototype-action" type="button"><svg><use href="#i-heart"/></svg>收藏</button><button class="prototype-action" type="button"><svg><use href="#i-download"/></svg>下载</button><button class="prototype-action" type="button">换一批 · 4 积分</button></div><a class="product-primary" href="#edit" data-open-page="edit">基于这张继续修改<svg><use href="#i-arrow"/></svg></a></div>
+        </section>
+        <div class="results-grid">
+          <button class="result-card selected" type="button" data-result-option data-result="01" data-title="雾起时，森林有了回声" data-image="assets/forest.jpg"><span class="result-image"><img src="assets/forest.jpg" alt="结果一，晨雾森林"></span><span class="result-card-top"><i>01</i><b><svg><use href="#i-heart"/></svg></b></span><span class="result-card-caption"><span><strong>晨雾与微光</strong><small>自然胶片 · 3:2</small></span><i class="result-selected"><svg><use href="#i-check"/></svg>当前心动</i></span></button>
+          <button class="result-card" type="button" data-result-option data-result="02" data-title="日光落在山湖之间" data-image="assets/landscape.jpg"><span class="result-image"><img src="assets/landscape.jpg" alt="结果二，日光山湖"></span><span class="result-card-top"><i>02</i><b><svg><use href="#i-heart"/></svg></b></span><span class="result-card-caption"><span><strong>日光与远山</strong><small>柔光油画 · 3:2</small></span><i class="result-selected"><svg><use href="#i-check"/></svg>选这张</i></span></button>
+          <button class="result-card" type="button" data-result-option data-result="03" data-title="梦里的几何居所" data-image="assets/architecture.jpg"><span class="result-image"><img src="assets/architecture.jpg" alt="结果三，几何建筑"></span><span class="result-card-top"><i>03</i><b><svg><use href="#i-heart"/></svg></b></span><span class="result-card-caption"><span><strong>建筑的另一种梦</strong><small>轻轻超现实 · 3:2</small></span><i class="result-selected"><svg><use href="#i-check"/></svg>选这张</i></span></button>
+          <button class="result-card" type="button" data-result-option data-result="04" data-title="夜色降临以后" data-image="assets/city.jpg"><span class="result-image"><img src="assets/city.jpg" alt="结果四，霓虹夜色"></span><span class="result-card-top"><i>04</i><b><svg><use href="#i-heart"/></svg></b></span><span class="result-card-caption"><span><strong>夜色里的回声</strong><small>电影胶片 · 3:2</small></span><i class="result-selected"><svg><use href="#i-check"/></svg>选这张</i></span></button>
+        </div>
+      </section>
+      <aside class="results-inspector">
+        <div class="inspector-top"><span>DREAM NOTES</span><button type="button" aria-label="更多"><svg><use href="#i-more"/></svg></button></div>
+        <h2>这场梦，从哪里来</h2>
+        <div class="dream-prompt-note">“一间藏在森林里的玻璃小屋，清晨薄雾，阳光穿过树叶，时间在这里慢下来……”</div>
+        <div class="dream-params"><div><span>画面感觉</span><strong>晨光胶片</strong></div><div><span>画幅</span><strong>横向 3:2</strong></div><div><span>本次生成</span><strong>4 张 · 4 积分</strong></div></div>
+        <div class="selected-dream-preview"><img id="selected-result-thumb" src="assets/forest.jpg" alt="当前选择"><div><small>当前选择 · <span id="selected-result-number">01</span></small><strong id="selected-result-title">雾起时，森林有了回声</strong></div></div>
+        <a class="product-primary" href="#edit" data-open-page="edit">继续修改这张梦<svg><use href="#i-arrow"/></svg></a>
+        <div class="inspector-secondary"><button class="prototype-action" type="button"><svg><use href="#i-download"/></svg>高清下载</button><button class="prototype-action" type="button">换一批灵感<svg><use href="#i-sparkles"/></svg></button></div>
+        <p class="inspector-footnote">原图与每一次修改都会保留，不用担心覆盖。</p>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 04 / 连续修改 -->
+  <main class="product-screen edit-screen has-app-sidebar" id="edit" data-product-screen="edit">
+    <header class="daydream-topbar product-appbar">
+      <a class="daydream-brand" href="#create"><span>✦</span><strong>MUSE</strong><small>DAYDREAM ATELIER</small></a>
+      <nav aria-label="产品导航"><a class="active" href="#results" data-open-page="results">做个白日梦</a><a href="#works" data-open-page="works">我的作品</a><a href="#create">灵感画廊</a></nav>
+      <div class="daydream-account"><span><i>✦</i> 96 枚梦境碎片</span><button type="button">Lin</button></div>
+    </header>
+    <aside class="product-sidebar" aria-label="创作工作区导航">
+      <a class="sidebar-new" href="#create" data-open-page="create"><svg><use href="#i-plus"/></svg><span>新建</span></a>
+      <nav class="sidebar-nav"><a class="active" href="#results" data-open-page="results"><svg><use href="#i-sparkles"/></svg><span>创作</span><i></i></a><a href="#works" data-archive-trigger data-archive-tab-target="recent" aria-expanded="false"><svg><use href="#i-grid"/></svg><span>作品</span><small>12</small></a><a href="#works" data-archive-trigger data-archive-tab-target="favorite" aria-expanded="false"><svg><use href="#i-heart"/></svg><span>收藏</span></a></nav>
+      <div class="sidebar-recents" aria-label="梦境档案" aria-hidden="true"><div class="archive-heading"><strong>梦境档案</strong><div><button class="archive-pin" type="button" aria-pressed="false">固定</button><button class="archive-close" type="button" aria-label="关闭梦境档案">×</button></div></div><label class="archive-search"><svg><use href="#i-search"/></svg><input type="search" placeholder="搜索一个梦……" aria-label="搜索最近项目"></label><div class="archive-tabs"><button class="active" type="button" data-archive-tab="recent">最近</button><button type="button" data-archive-tab="favorite">已收藏</button></div><div class="archive-list"><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="森林里的玻璃小屋"><img src="assets/forest.jpg" alt="森林项目"><span><strong>森林里的玻璃小屋</strong><small>刚刚编辑 · 6 个版本</small></span><i>♡</i></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="false" data-title="山湖日落"><img src="assets/landscape.jpg" alt="山湖项目"><span><strong>山湖日落</strong><small>昨天 · 4 个版本</small></span></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="城市漫游"><img src="assets/city.jpg" alt="城市项目"><span><strong>城市漫游</strong><small>5 天前 · 8 个版本</small></span><i>♥</i></a></div><p class="archive-empty" hidden>没有找到这个梦</p><a class="archive-all" href="#works" data-open-page="works">查看全部作品<svg><use href="#i-arrow"/></svg></a></div>
+      <div class="sidebar-bottom"><p>灵感会消散，<br>作品会留下。</p><a href="#account" data-open-page="account"><svg><use href="#i-settings"/></svg><span>设置</span></a></div>
+    </aside>
+    <div class="edit-workspace">
+      <section class="edit-stage">
+        <div class="page-breadcrumb"><a href="#results" data-open-page="results"><svg><use href="#i-back"/></svg>返回四张候选</a><span>/</span><span id="edit-version-label">版本 03</span></div>
+        <div class="edit-stage-heading"><div><span class="product-kicker">REFINE THE FEELING</span><h1>让这场梦，更接近你。</h1></div><div><button class="prototype-action" type="button"><svg><use href="#i-heart"/></svg>收藏</button><button class="prototype-action" type="button"><svg><use href="#i-download"/></svg>下载</button></div></div>
+        <div class="compare-frame" style="--compare: 54%;">
+          <img class="compare-before" src="assets/forest.jpg" alt="修改前的画面">
+          <div class="compare-after"><img src="assets/forest.jpg" alt="修改后的画面"></div>
+          <span class="compare-label before-label">修改前</span><span class="compare-label after-label" id="compare-current-label">当前版本</span>
+          <div class="compare-line"><span><svg><use href="#i-back"/></svg><svg><use href="#i-arrow"/></svg></span></div>
+          <input id="compare-range" type="range" min="5" max="95" value="54" aria-label="拖动比较修改前后画面">
+        </div>
+        <div class="compare-hint"><span>左右拖动，看看这场梦发生了什么变化</span><strong id="version-description">“让阳光更暖一些，雾气再薄一点。”</strong></div>
+        <div class="version-timeline"><button class="version-item" type="button" data-version="01" data-title="最初的想法" data-description="最初的森林、薄雾与玻璃小屋。" data-filter="saturate(.55) brightness(.92)"><img src="assets/forest.jpg" alt="版本一"><span><small>版本 01</small><strong>最初的想法</strong></span></button><div class="version-line"></div><button class="version-item" type="button" data-version="02" data-title="多一点晨光" data-description="让晨光再靠近一点，保留森林的安静。" data-filter="sepia(.18) saturate(.72) brightness(1.04)"><img class="version-warm" src="assets/forest.jpg" alt="版本二"><span><small>版本 02</small><strong>多一点晨光</strong></span></button><div class="version-line"></div><button class="version-item active" type="button" data-version="03" data-title="薄雾与暖光" data-description="让阳光更暖一些，雾气再薄一点。" data-filter="saturate(.82) brightness(1.1)"><img class="version-clear" src="assets/forest.jpg" alt="版本三"><span><small>版本 03 · 当前</small><strong>薄雾与暖光</strong></span></button></div>
+      </section>
+      <aside class="edit-conversation">
+        <div class="conversation-heading"><span>DREAM CONVERSATION</span><h2>继续说说你的想法</h2><p>不需要专业词语，像描述一个感觉。</p></div>
+        <div class="conversation-scroll">
+          <div class="conversation-user"><span>你</span><p>一间藏在森林里的玻璃小屋，清晨薄雾，阳光穿过树叶。</p></div>
+          <div class="conversation-ai"><span>✦</span><div><p>我为你做了四种可能，你选择了这一场梦。</p><div class="conversation-thumbs"><img src="assets/forest.jpg" alt="候选一"><img src="assets/landscape.jpg" alt="候选二"><img src="assets/architecture.jpg" alt="候选三"></div></div></div>
+          <div class="conversation-user"><span>你</span><p>让阳光更暖一些，雾气再薄一点。</p></div>
+          <div class="conversation-ai latest"><span>✦</span><div><p>好了。光更靠近小屋，远处的森林也清楚了一些。</p><small>已保存为版本 03</small></div></div>
+        </div>
+        <div class="edit-prompt-box"><label for="edit-prompt">还想调整什么？</label><textarea id="edit-prompt">小屋旁边增加一条弯弯的小路，路边有一些野花</textarea><div class="quick-refinements"><button type="button" data-edit-prompt="再明亮一点，但保留清晨的安静">再明亮一点</button><button type="button" data-edit-prompt="去掉画面里多余的元素，让构图更干净">画面更干净</button><button type="button" data-edit-prompt="换成黄昏时分，暖色夕照穿过森林">试试黄昏</button></div><button class="restore-version prototype-action" id="restore-version" type="button" hidden>恢复此版本为当前版本</button><button class="product-primary prototype-action" id="generate-version-button" type="button"><span id="generate-version-label">生成新版本</span><small>4 积分</small><svg><use href="#i-arrow"/></svg></button><p id="version-note">将保存为版本 04，当前版本不会被覆盖</p></div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- 05 / 我的作品 -->
+  <main class="product-screen works-screen has-app-sidebar" id="works" data-product-screen="works">
+    <header class="daydream-topbar product-appbar">
+      <a class="daydream-brand" href="#create"><span>✦</span><strong>MUSE</strong><small>DAYDREAM ATELIER</small></a>
+      <nav aria-label="产品导航"><a href="#create">做个白日梦</a><a class="active" href="#works">我的作品</a><a href="#create">灵感画廊</a></nav>
+      <div class="daydream-account"><span><i>✦</i> 100 枚梦境碎片</span><button type="button">Lin</button></div>
+    </header>
+    <aside class="product-sidebar" aria-label="创作工作区导航">
+      <a class="sidebar-new" href="#create" data-open-page="create"><svg><use href="#i-plus"/></svg><span>新建</span></a>
+      <nav class="sidebar-nav"><a href="#results" data-open-page="results"><svg><use href="#i-sparkles"/></svg><span>创作</span></a><a class="active" href="#works" data-archive-trigger data-archive-tab-target="recent" aria-expanded="false"><svg><use href="#i-grid"/></svg><span>作品</span><small>12</small><i></i></a><a href="#works" data-archive-trigger data-archive-tab-target="favorite" aria-expanded="false"><svg><use href="#i-heart"/></svg><span>收藏</span></a></nav>
+      <div class="sidebar-recents" aria-label="梦境档案" aria-hidden="true"><div class="archive-heading"><strong>梦境档案</strong><div><button class="archive-pin" type="button" aria-pressed="false">固定</button><button class="archive-close" type="button" aria-label="关闭梦境档案">×</button></div></div><label class="archive-search"><svg><use href="#i-search"/></svg><input type="search" placeholder="搜索一个梦……" aria-label="搜索最近项目"></label><div class="archive-tabs"><button class="active" type="button" data-archive-tab="recent">最近</button><button type="button" data-archive-tab="favorite">已收藏</button></div><div class="archive-list"><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="森林里的玻璃小屋"><img src="assets/forest.jpg" alt="森林项目"><span><strong>森林里的玻璃小屋</strong><small>刚刚编辑 · 6 个版本</small></span><i>♡</i></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="false" data-title="山湖日落"><img src="assets/landscape.jpg" alt="山湖项目"><span><strong>山湖日落</strong><small>昨天 · 4 个版本</small></span></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="城市漫游"><img src="assets/city.jpg" alt="城市项目"><span><strong>城市漫游</strong><small>5 天前 · 8 个版本</small></span><i>♥</i></a></div><p class="archive-empty" hidden>没有找到这个梦</p><a class="archive-all" href="#works" data-open-page="works">查看全部作品<svg><use href="#i-arrow"/></svg></a></div>
+      <div class="sidebar-bottom"><p>灵感会消散，<br>作品会留下。</p><a href="#account" data-open-page="account"><svg><use href="#i-settings"/></svg><span>设置</span></a></div>
+    </aside>
+    <section class="works-content">
+      <div class="works-heading"><div><span class="product-kicker">YOUR DAYDREAM ARCHIVE</span><h1>把喜欢的梦，留在日光里。</h1><p>每一个项目都保留着最初的想法，和后来每一次心动。</p></div></div>
+      <div class="works-toolbar"><div class="works-filters"><button class="active" type="button" data-filter="all">全部作品 <span>12</span></button><button type="button" data-filter="favorite">我的珍藏 <span>4</span></button><button type="button" data-filter="recent">最近编辑 <span>6</span></button></div><label class="works-search"><svg><use href="#i-search"/></svg><input id="works-search" type="search" placeholder="找一个梦……" aria-label="搜索作品"></label></div>
+      <div class="works-grid">
+        <article class="work-card" data-favorite="true" data-recent="true" data-title="森林里的玻璃小屋"><a href="#edit" data-open-page="edit" class="work-image work-tall"><img src="assets/forest.jpg" alt="森林里的玻璃小屋"><span class="work-count">6 个版本</span><span class="work-open">继续这场梦<svg><use href="#i-arrow"/></svg></span></a><div class="work-card-copy"><div><h2>森林里的玻璃小屋</h2><p>清晨薄雾，阳光穿过树叶……</p></div><button class="work-heart active prototype-action" type="button" aria-label="已收藏"><svg><use href="#i-heart"/></svg></button><footer><span>刚刚编辑</span><span>晨光胶片</span></footer></div></article>
+        <article class="work-card" data-favorite="true" data-recent="true" data-title="山湖日落"><a href="#edit" data-open-page="edit" class="work-image"><img src="assets/landscape.jpg" alt="山湖日落"><span class="work-count">4 个版本</span><span class="work-open">继续这场梦<svg><use href="#i-arrow"/></svg></span></a><div class="work-card-copy"><div><h2>山湖日落</h2><p>霞光落在远山和湖面上……</p></div><button class="work-heart active prototype-action" type="button" aria-label="已收藏"><svg><use href="#i-heart"/></svg></button><footer><span>昨天</span><span>柔光油画</span></footer></div></article>
+        <article class="work-card" data-favorite="false" data-recent="true" data-title="几何梦境"><a href="#edit" data-open-page="edit" class="work-image"><img src="assets/architecture.jpg" alt="几何梦境"><span class="work-count">3 个版本</span><span class="work-open">继续这场梦<svg><use href="#i-arrow"/></svg></span></a><div class="work-card-copy"><div><h2>几何梦境</h2><p>一座不属于现实的白色建筑……</p></div><button class="work-heart prototype-action" type="button" aria-label="收藏"><svg><use href="#i-heart"/></svg></button><footer><span>3 天前</span><span>轻轻超现实</span></footer></div></article>
+        <article class="work-card" data-favorite="true" data-recent="false" data-title="城市漫游"><a href="#edit" data-open-page="edit" class="work-image work-tall"><img src="assets/city.jpg" alt="城市漫游"><span class="work-count">8 个版本</span><span class="work-open">继续这场梦<svg><use href="#i-arrow"/></svg></span></a><div class="work-card-copy"><div><h2>城市漫游</h2><p>雨夜、霓虹和一条没有尽头的街……</p></div><button class="work-heart active prototype-action" type="button" aria-label="已收藏"><svg><use href="#i-heart"/></svg></button><footer><span>5 天前</span><span>电影胶片</span></footer></div></article>
+        <article class="work-card" data-favorite="false" data-recent="false" data-title="花丛午后"><a href="#edit" data-open-page="edit" class="work-image"><img src="assets/flowers.jpg" alt="花丛午后"><span class="work-count">5 个版本</span><span class="work-open">继续这场梦<svg><use href="#i-arrow"/></svg></span></a><div class="work-card-copy"><div><h2>花丛午后</h2><p>风吹过花朵，时间慢下来……</p></div><button class="work-heart prototype-action" type="button" aria-label="收藏"><svg><use href="#i-heart"/></svg></button><footer><span>一周前</span><span>治愈插画</span></footer></div></article>
+        <article class="work-card" data-favorite="false" data-recent="true" data-title="颜色的练习"><a href="#edit" data-open-page="edit" class="work-image"><img src="assets/abstract.jpg" alt="颜色的练习"><span class="work-count">2 个版本</span><span class="work-open">继续这场梦<svg><use href="#i-arrow"/></svg></span></a><div class="work-card-copy"><div><h2>颜色的练习</h2><p>让蓝色、橙色和一点粉自由流动……</p></div><button class="work-heart prototype-action" type="button" aria-label="收藏"><svg><use href="#i-heart"/></svg></button><footer><span>一周前</span><span>自由创作</span></footer></div></article>
+      </div>
+      <div class="works-empty" hidden><span>☁</span><h2>暂时没有找到这个梦</h2><p>换一个关键词，或者开始一场新的白日梦。</p></div>
+    </section>
+  </main>
+
+  <!-- 06 / 积分记录 -->
+  <main class="product-screen credits-screen has-app-sidebar" id="credits" data-product-screen="credits">
+    <header class="daydream-topbar product-appbar"><a class="daydream-brand" href="#create"><span>✦</span><strong>MUSE</strong><small>DAYDREAM ATELIER</small></a><nav aria-label="产品导航"><a href="#create">做个白日梦</a><a href="#works" data-open-page="works">我的作品</a><a href="#create">灵感画廊</a></nav><div class="daydream-account"><span><i>✦</i> 100 枚梦境碎片</span><button type="button">Lin</button></div></header>
+    <aside class="product-sidebar" aria-label="创作工作区导航"><a class="sidebar-new" href="#create" data-open-page="create"><svg><use href="#i-plus"/></svg><span>新建</span></a><nav class="sidebar-nav"><a href="#results" data-open-page="results"><svg><use href="#i-sparkles"/></svg><span>创作</span></a><a href="#works" data-archive-trigger data-archive-tab-target="recent" aria-expanded="false"><svg><use href="#i-grid"/></svg><span>作品</span><small>12</small></a><a href="#works" data-archive-trigger data-archive-tab-target="favorite" aria-expanded="false"><svg><use href="#i-heart"/></svg><span>收藏</span></a></nav><div class="sidebar-recents" aria-label="梦境档案" aria-hidden="true"><div class="archive-heading"><strong>梦境档案</strong><div><button class="archive-pin" type="button" aria-pressed="false">固定</button><button class="archive-close" type="button" aria-label="关闭梦境档案">×</button></div></div><label class="archive-search"><svg><use href="#i-search"/></svg><input type="search" placeholder="搜索一个梦……" aria-label="搜索最近项目"></label><div class="archive-tabs"><button class="active" type="button" data-archive-tab="recent">最近</button><button type="button" data-archive-tab="favorite">已收藏</button></div><div class="archive-list"><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="森林里的玻璃小屋"><img src="assets/forest.jpg" alt="森林项目"><span><strong>森林里的玻璃小屋</strong><small>刚刚编辑 · 6 个版本</small></span><i>♡</i></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="false" data-title="山湖日落"><img src="assets/landscape.jpg" alt="山湖项目"><span><strong>山湖日落</strong><small>昨天 · 4 个版本</small></span></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="城市漫游"><img src="assets/city.jpg" alt="城市项目"><span><strong>城市漫游</strong><small>5 天前 · 8 个版本</small></span><i>♥</i></a></div><p class="archive-empty" hidden>没有找到这个梦</p><a class="archive-all" href="#works" data-open-page="works">查看全部作品<svg><use href="#i-arrow"/></svg></a></div><div class="sidebar-bottom"><p>灵感会消散，<br>作品会留下。</p><a class="active" href="#account" data-open-page="account"><svg><use href="#i-settings"/></svg><span>设置</span></a></div></aside>
+    <div class="account-workspace">
+      <div class="page-breadcrumb"><a href="#account" data-open-page="account">账号设置</a><span>/</span><span>积分记录</span></div>
+      <div class="account-page-heading"><div><span class="product-kicker">EVERY CREDIT, CLEARLY EXPLAINED</span><h1>积分，来去都清楚。</h1><p>每一笔获得、消费与退回，都可以核对到具体任务。</p></div><span class="demo-rule-badge">演示规则 · 实现前确认</span></div>
+      <section class="credit-overview"><div class="credit-balance-card"><span>当前可用积分</span><strong>100<small>积分</small></strong><p>约可生成 100 张默认规格图片</p><i>✦</i></div><div class="credit-stat"><span>累计获得</span><strong>104</strong><small>注册赠送 100 · 失败退回 4</small></div><div class="credit-stat"><span>累计消费</span><strong>8</strong><small>两次生成任务 · 每次 4 积分</small></div></section>
+      <div class="credits-layout"><section class="ledger-panel"><div class="ledger-heading"><div><h2>积分流水</h2><p>余额 100 = 获得 104 − 消费 8 + 退回 4</p></div><div class="ledger-filters"><button class="active" type="button" data-credit-filter="all">全部</button><button type="button" data-credit-filter="earn">获得</button><button type="button" data-credit-filter="spend">消费</button><button type="button" data-credit-filter="refund">退回</button></div></div><div class="ledger-list"><article data-credit-entry data-credit-type="refund"><span class="ledger-icon refund">↩</span><div><strong>生成失败退回</strong><p>云海上的图书馆 · 任务 MUSE-20261212-002</p><small>今天 16:06</small></div><b class="positive">+4</b></article><article data-credit-entry data-credit-type="spend"><span class="ledger-icon spend">✦</span><div><strong>生成图片 · 4 张</strong><p>云海上的图书馆 · 失败后已退回</p><small>今天 16:05</small></div><b>−4</b></article><article data-credit-entry data-credit-type="spend"><span class="ledger-icon spend">✦</span><div><strong>生成图片 · 4 张</strong><p>森林里的玻璃小屋 · 任务 MUSE-20261212-001</p><small>今天 16:02</small></div><b>−4</b></article><article data-credit-entry data-credit-type="earn"><span class="ledger-icon earn">＋</span><div><strong>新用户注册赠送</strong><p>邮箱注册体验积分</p><small>今天 15:30</small></div><b class="positive">+100</b></article></div><p class="ledger-empty" hidden>这个分类暂时没有记录</p></section><aside class="credit-rules"><span>积分规则</span><h2>先说明，再消费。</h2><ul><li><strong>注册体验</strong><p>新邮箱注册赠送 100 积分。</p></li><li><strong>默认价格</strong><p>默认规格每生成 1 张图片消耗 1 积分。</p></li><li><strong>冻结与结算</strong><p>提交任务时冻结，成功后结算，不重复扣除。</p></li><li><strong>失败退回</strong><p>未产生有效结果时自动退回，并生成独立流水。</p></li></ul><div class="recharge-pending"><strong>充值功能暂未开放</strong><p>这里不展示价格套餐或购买按钮。未来接入支付时，订单与积分流水仍保持分离。</p></div></aside></div>
+    </div>
+  </main>
+
+  <!-- 07 / 账号设置 -->
+  <main class="product-screen account-screen has-app-sidebar" id="account" data-product-screen="account">
+    <header class="daydream-topbar product-appbar"><a class="daydream-brand" href="#create"><span>✦</span><strong>MUSE</strong><small>DAYDREAM ATELIER</small></a><nav aria-label="产品导航"><a href="#create">做个白日梦</a><a href="#works" data-open-page="works">我的作品</a><a href="#create">灵感画廊</a></nav><div class="daydream-account"><span><i>✦</i> 100 枚梦境碎片</span><button type="button">Lin</button></div></header>
+    <aside class="product-sidebar" aria-label="创作工作区导航"><a class="sidebar-new" href="#create" data-open-page="create"><svg><use href="#i-plus"/></svg><span>新建</span></a><nav class="sidebar-nav"><a href="#results" data-open-page="results"><svg><use href="#i-sparkles"/></svg><span>创作</span></a><a href="#works" data-archive-trigger data-archive-tab-target="recent" aria-expanded="false"><svg><use href="#i-grid"/></svg><span>作品</span><small>12</small></a><a href="#works" data-archive-trigger data-archive-tab-target="favorite" aria-expanded="false"><svg><use href="#i-heart"/></svg><span>收藏</span></a></nav><div class="sidebar-recents" aria-label="梦境档案" aria-hidden="true"><div class="archive-heading"><strong>梦境档案</strong><div><button class="archive-pin" type="button" aria-pressed="false">固定</button><button class="archive-close" type="button" aria-label="关闭梦境档案">×</button></div></div><label class="archive-search"><svg><use href="#i-search"/></svg><input type="search" placeholder="搜索一个梦……" aria-label="搜索最近项目"></label><div class="archive-tabs"><button class="active" type="button" data-archive-tab="recent">最近</button><button type="button" data-archive-tab="favorite">已收藏</button></div><div class="archive-list"><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="森林里的玻璃小屋"><img src="assets/forest.jpg" alt="森林项目"><span><strong>森林里的玻璃小屋</strong><small>刚刚编辑 · 6 个版本</small></span><i>♡</i></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="false" data-title="山湖日落"><img src="assets/landscape.jpg" alt="山湖项目"><span><strong>山湖日落</strong><small>昨天 · 4 个版本</small></span></a><a href="#edit" data-open-page="edit" data-recent="true" data-favorite="true" data-title="城市漫游"><img src="assets/city.jpg" alt="城市项目"><span><strong>城市漫游</strong><small>5 天前 · 8 个版本</small></span><i>♥</i></a></div><p class="archive-empty" hidden>没有找到这个梦</p><a class="archive-all" href="#works" data-open-page="works">查看全部作品<svg><use href="#i-arrow"/></svg></a></div><div class="sidebar-bottom"><p>灵感会消散，<br>作品会留下。</p><a class="active" href="#account" data-open-page="account"><svg><use href="#i-settings"/></svg><span>设置</span></a></div></aside>
+    <div class="account-workspace">
+      <div class="page-breadcrumb"><a href="#create">创作空间</a><span>/</span><span>账号设置</span></div>
+      <div class="account-page-heading"><div><span class="product-kicker">YOUR ACCOUNT, YOUR CHOICES</span><h1>账号与偏好。</h1><p>把常用的选择留在这里，把创作时的打扰降下来。</p></div><button class="product-primary prototype-action" type="button">保存偏好设置</button></div>
+      <div class="settings-layout"><div class="settings-main"><section class="settings-card"><div class="settings-card-heading"><span>01</span><div><h2>邮箱与密码</h2><p>邮箱用于登录、找回密码和接收必要的账号通知。</p></div></div><div class="account-email-row"><div><span>登录邮箱</span><strong>lin@example.com</strong></div><span class="verified-badge"><svg><use href="#i-check"/></svg>已验证</span></div><details class="password-change"><summary>修改密码<svg><use href="#i-down"/></svg></summary><form class="password-change-form"><label>当前密码<input type="password" autocomplete="current-password" placeholder="输入当前密码"></label><label>新密码<input type="password" autocomplete="new-password" placeholder="至少 8 位字符"></label><label>确认新密码<input type="password" autocomplete="new-password" placeholder="再次输入新密码"></label><button class="prototype-action" type="button">更新密码（静态演示）</button></form></details></section><section class="settings-card"><div class="settings-card-heading"><span>02</span><div><h2>默认创作偏好</h2><p>只作为新创作的初始值，每次生成前仍可修改。</p></div></div><div class="preference-grid"><label>默认画面感觉<select><option>晨光胶片</option><option>柔光油画</option><option>轻轻超现实</option></select></label><label>默认生成数量<select><option>4 张 · 4 积分</option><option>2 张 · 2 积分</option><option>1 张 · 1 积分</option></select></label></div><div class="setting-toggle-row"><div><strong>任务完成邮件通知</strong><p>仅在生成完成或失败时通知，不发送营销邮件。</p></div><button class="toggle on" type="button" data-setting-toggle role="switch" aria-checked="true" aria-label="任务完成邮件通知"><i></i></button></div><div class="setting-toggle-row"><div><strong>减少动态效果</strong><p>降低拼贴、轨道和页面切换中的装饰动画。</p></div><button class="toggle" type="button" data-setting-toggle role="switch" aria-checked="false" aria-label="减少动态效果"><i></i></button></div></section></div><aside class="settings-side"><section class="settings-card settings-credit-card"><span>当前积分</span><strong>100</strong><p>查看每一笔获得、消费与退回。</p><a href="#credits" data-open-page="credits">打开积分记录<svg><use href="#i-arrow"/></svg></a></section><section class="settings-card"><div class="settings-card-heading compact"><span>03</span><div><h2>隐私</h2></div></div><div class="setting-toggle-row"><div><strong>作品默认仅自己可见</strong><p>不会自动公开到灵感画廊。</p></div><button class="toggle on" type="button" data-setting-toggle role="switch" aria-checked="true" aria-label="作品默认仅自己可见"><i></i></button></div></section><section class="settings-card session-card"><h2>登录会话</h2><div><span class="session-dot"></span><p><strong>当前设备</strong><br>Chrome · Windows · 当前会话</p></div><button class="prototype-action" type="button">退出其他会话</button><button class="prototype-action logout-button" type="button">退出当前账号</button></section><section class="settings-card danger-card"><h2>删除账号</h2><p>将删除作品、生成记录和积分余额，操作无法撤销。</p><button id="delete-account-trigger" type="button">申请删除账号</button></section></aside></div>
+    </div>
+  </main>
+
+  <!-- 08 / 邮箱登录与注册 -->
+  <main class="product-screen auth-screen" id="login" data-product-screen="login">
+    <a class="daydream-brand auth-brand" href="#create"><span>✦</span><strong>MUSE</strong><small>DAYDREAM ATELIER</small></a>
+    <a class="auth-back" href="#create"><svg><use href="#i-back"/></svg>回到白日梦境</a>
+    <section class="auth-visual">
+      <div class="auth-visual-copy"><span>YOUR DREAMS DESERVE A HOME</span><h1>每一个白日梦，<br>都值得被留下。</h1><p>登录后，找回每一次灵感、每一场梦，<br>和那些慢慢变成喜欢的瞬间。</p></div>
+      <figure class="auth-arch"><img src="assets/forest.jpg" alt="晨雾森林"><figcaption><span>DREAM NO. 001</span><strong>雾起时，森林有了回声</strong></figcaption></figure>
+      <figure class="auth-small-photo"><img src="assets/landscape.jpg" alt="日光山湖"><figcaption>另一个晴朗的梦</figcaption></figure>
+      <div class="auth-color-orb"><img src="assets/abstract.jpg" alt="流动的色彩"></div><span class="auth-star">✦</span><div class="auth-quote">“<span>灵感会消散，<br>但作品会留下。</span></div>
+    </section>
+    <section class="auth-panel">
+      <div class="auth-form-wrap">
+        <div class="auth-welcome"><span>✦</span><p>欢迎来到白日梦境</p></div>
+        <div class="auth-tabs" role="tablist"><button class="active" type="button" data-auth-mode="login" role="tab">登录</button><button type="button" data-auth-mode="register" role="tab">邮箱注册</button></div>
+        <div class="auth-heading"><h2 id="auth-title">继续做未完成的梦</h2><p id="auth-subtitle">使用邮箱登录，回到你的灵感画廊。</p></div>
+        <form id="auth-form">
+          <label class="auth-field" id="email-field"><span>邮箱地址</span><div><svg><use href="#i-mail"/></svg><input type="email" name="email" placeholder="you@example.com" autocomplete="email" required></div></label>
+          <label class="auth-field" id="password-field"><span>密码</span><div><svg><use href="#i-lock"/></svg><input type="password" name="password" placeholder="至少 8 位字符" autocomplete="current-password" required minlength="8"><button class="password-toggle" type="button" aria-label="显示密码"><svg><use href="#i-eye"/></svg></button></div></label>
+          <label class="auth-field" id="confirm-password-field" hidden><span>确认密码</span><div><svg><use href="#i-lock"/></svg><input type="password" name="confirmPassword" placeholder="再输入一次密码" autocomplete="new-password" minlength="8"></div></label>
+          <div class="auth-options"><label><input type="checkbox" checked><span>记住我</span></label><button type="button" data-auth-mode="forgot">忘记密码？</button></div>
+          <label class="auth-terms" id="auth-terms" hidden><input type="checkbox"><span>我已阅读并同意《用户协议》和《隐私政策》</span></label>
+          <button class="product-primary auth-submit" type="submit"><span id="auth-submit-text">登录，继续做梦</span><svg><use href="#i-arrow"/></svg></button>
+          <button class="auth-reset-demo" type="button" data-auth-mode="reset" hidden>原型演示：打开重置密码页</button>
+          <button class="auth-back-login" type="button" data-auth-mode="login" hidden>← 返回邮箱登录</button>
+        </form>
+        <div class="auth-bonus" id="auth-bonus"><span>✦</span><p><strong>新用户的一份小礼物</strong><br>邮箱注册即赠 100 枚梦境碎片，开始第一场白日梦。</p></div>
+        <p class="auth-privacy">你的作品默认仅自己可见。我们不会公开你的提示词与图片。</p>
+      </div>
+    </section>
+  </main>
+
+  <div class="dialog-backdrop" id="delete-account-dialog" hidden><section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-description"><span class="dialog-warning">!</span><h2 id="delete-dialog-title">确定要删除账号吗？</h2><p id="delete-dialog-description">这会永久删除你的作品、项目版本、生成记录和剩余积分。此操作无法撤销。</p><ul><li>12 个创作项目与全部历史版本</li><li>100 枚剩余积分</li><li>邮箱账号与全部登录会话</li></ul><label class="delete-confirm-check"><input type="checkbox" id="delete-confirm-checkbox"><span>我已了解删除后果，并确认继续。</span></label><div class="dialog-actions"><button id="delete-account-cancel" type="button">取消</button><button class="prototype-action" id="delete-account-confirm" type="button" disabled>永久删除（静态演示）</button></div></section></div>
+
+  <div class="product-toast" role="status" aria-live="polite"><span>✦</span><div><strong>这是静态页面原型</strong><small>当前操作仅展示界面，不会调用真实服务</small></div><button type="button" aria-label="关闭">×</button></div>
+  <script src="product.js"></script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="MUSE 白日梦境：用自然语言创作、修改并收藏你的 AI 图片。">
+  <meta name="theme-color" content="#f0f3eb">
+  <title>MUSE · 白日梦境</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <div id="app">
+    <main class="boot-screen" id="main-content">
+      <span class="brand-mark">✦</span>
+      <p>正在唤醒白日梦境……</p>
+    </main>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite" aria-atomic="true" hidden></div>
+  <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog">
+      <span class="eyebrow">PLEASE CONFIRM</span>
+      <h2 id="confirm-title">确认操作</h2>
+      <p id="confirm-message"></p>
+      <div class="dialog-actions">
+        <button value="cancel" class="button secondary">取消</button>
+        <button value="confirm" class="button danger">确认</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

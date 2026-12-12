@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="MUSE AI 创作工作台：三套静态视觉设计方案">
+  <title>MUSE · AI 创作工作台视觉方案</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="m12 3-1.2 3.3a4 4 0 0 1-2.4 2.4L5 10l3.4 1.2a4 4 0 0 1 2.4 2.4L12 17l1.2-3.4a4 4 0 0 1 2.4-2.4L19 10l-3.4-1.3a4 4 0 0 1-2.4-2.4L12 3Z"/><path d="m5 16-.6 1.7a2 2 0 0 1-1.2 1.2L1.5 20l1.7.6a2 2 0 0 1 1.2 1.2L5 23.5l.6-1.7a2 2 0 0 1 1.2-1.2l1.7-.6-1.7-.6a2 2 0 0 1-1.2-1.2L5 16Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></symbol>
+    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.6v-.2h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="i-ratio" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1.1L12 21l7.8-7.5 1.1-1.1a5.5 5.5 0 0 0-.1-7.8Z"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4.4 1.9c-1.5 1.3-1.9 1.5-1.9 3.1M12 18h.01"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-9 12h8l-1 8 9-12h-8l1-8Z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  </svg>
+
+  <nav class="review-bar" aria-label="设计方案切换">
+    <div class="review-brand"><span class="review-dot"></span><strong>MUSE</strong><span>视觉方案评审</span></div>
+    <div class="review-switcher">
+      <button type="button" data-view="light" class="active"><span>01</span> 浅色极简</button>
+      <button type="button" data-view="studio"><span>02</span> 深色 Studio</button>
+      <button type="button" data-view="editorial"><span>03</span> 活力杂志</button>
+      <button type="button" data-view="ink"><span>04</span> 东方留白</button>
+      <button type="button" data-view="dream"><span>05</span> 梦境画廊</button>
+      <button type="button" data-view="play"><span>06</span> 灵感游乐场</button>
+      <button type="button" data-view="daydream"><span>07</span> 白日梦境</button>
+    </div>
+    <div class="review-note">静态原型 · 未接功能</div>
+  </nav>
+
+  <!-- 方案 01：浅色极简 -->
+  <main class="concept concept-light active" id="light" data-concept="light">
+    <div class="light-shell">
+      <header class="light-topbar">
+        <a class="brand brand-light" href="#light" aria-label="MUSE 首页"><span class="brand-mark"><svg><use href="#i-sparkles"/></svg></span><span>MUSE</span></a>
+        <div class="light-topnote">把想象，变成看得见的作品</div>
+        <div class="account-actions">
+          <button class="credit-pill" type="button"><svg><use href="#i-bolt"/></svg><strong>100</strong><span>积分</span></button>
+          <button class="avatar avatar-light" type="button" aria-label="个人账户">林</button>
+        </div>
+      </header>
+
+      <aside class="light-sidebar">
+        <button class="light-new" type="button"><svg><use href="#i-plus"/></svg>新建创作</button>
+        <nav class="light-nav" aria-label="产品导航">
+          <a class="active" href="#light"><svg><use href="#i-sparkles"/></svg>创作空间<span class="nav-indicator"></span></a>
+          <a href="#light"><svg><use href="#i-grid"/></svg>我的作品<span class="nav-count">12</span></a>
+          <a href="#light"><svg><use href="#i-heart"/></svg>我的收藏</a>
+        </nav>
+        <div class="sidebar-section-title"><span>最近创作</span><button type="button" aria-label="更多"><svg><use href="#i-more"/></svg></button></div>
+        <div class="recent-projects">
+          <a href="#light"><span class="project-thumb"><img src="assets/forest.jpg" alt="森林项目"></span><span><strong>森林里的玻璃小屋</strong><small>刚刚编辑</small></span></a>
+          <a href="#light"><span class="project-thumb"><img src="assets/product.jpg" alt="产品摄影项目"></span><span><strong>极简产品摄影</strong><small>昨天</small></span></a>
+          <a href="#light"><span class="project-thumb"><img src="assets/landscape.jpg" alt="山湖项目"></span><span><strong>日落时的山湖</strong><small>3 天前</small></span></a>
+        </div>
+        <div class="light-sidebar-bottom">
+          <div class="gentle-tip"><span><svg><use href="#i-sparkles"/></svg></span><p>不知道怎么描述？<br><button type="button" data-prompt="一座漂浮在云海上的白色图书馆，阳光穿过拱形窗户，梦幻而宁静">试试一个灵感示例<svg><use href="#i-arrow"/></svg></button></p></div>
+          <a class="settings-link" href="#light"><svg><use href="#i-settings"/></svg>账号与设置</a>
+        </div>
+      </aside>
+
+      <section class="light-content">
+        <div class="light-hero">
+          <div class="eyebrow"><span></span>你的个人灵感空间</div>
+          <h1>今天想创作点什么？</h1>
+          <p>不需要会写提示词，像和朋友聊天一样描述画面。</p>
+        </div>
+
+        <section class="light-composer" aria-label="创作输入">
+          <div class="composer-topline"><span>描述你脑海中的画面</span><button type="button" class="polish-button"><svg><use href="#i-sparkles"/></svg>帮我润色</button></div>
+          <textarea class="prompt-textarea" aria-label="画面描述">一间藏在森林里的玻璃小屋，清晨薄雾，阳光穿过树叶，宁静而电影感</textarea>
+          <div class="composer-bottom">
+            <div class="composer-options">
+              <button type="button"><svg><use href="#i-upload"/></svg>参考图</button>
+              <button type="button"><span class="style-dot"></span>自由风格<svg><use href="#i-down"/></svg></button>
+              <button type="button"><svg><use href="#i-ratio"/></svg>3:2<svg><use href="#i-down"/></svg></button>
+              <button type="button">4 张<svg><use href="#i-down"/></svg></button>
+            </div>
+            <button class="generate-button generate-demo" type="button"><svg><use href="#i-sparkles"/></svg><span>开始生成</span><small>4 积分</small></button>
+          </div>
+        </section>
+
+        <section class="inspiration-section">
+          <div class="section-heading"><div><h2>从一种感觉开始</h2><p>选择风格，也可以直接修改示例</p></div><button type="button">探索更多<svg><use href="#i-arrow"/></svg></button></div>
+          <div class="light-style-grid">
+            <button class="light-style-card" type="button" data-prompt="晨雾里的现代建筑，自然光，真实摄影，安静而高级"><img src="assets/architecture.jpg" alt="自然摄影风格"><span class="style-shade"></span><span class="style-copy"><strong>自然摄影</strong><small>真实光影与细腻质感</small></span><span class="style-arrow"><svg><use href="#i-arrow"/></svg></span></button>
+            <button class="light-style-card" type="button" data-prompt="花丛中的女孩，柔和水彩，温暖阳光，治愈系绘本插画"><img src="assets/flowers.jpg" alt="治愈插画风格"><span class="style-shade"></span><span class="style-copy"><strong>治愈插画</strong><small>温柔色彩与手绘温度</small></span><span class="style-arrow"><svg><use href="#i-arrow"/></svg></span></button>
+            <button class="light-style-card" type="button" data-prompt="白色背景上的极简腕表产品大片，柔和棚拍光线，高级商业摄影"><img src="assets/product.jpg" alt="产品大片风格"><span class="style-shade"></span><span class="style-copy"><strong>产品大片</strong><small>让普通物品成为主角</small></span><span class="style-arrow"><svg><use href="#i-arrow"/></svg></span></button>
+            <button class="light-style-card" type="button" data-prompt="流动的色彩与半透明玻璃形状，梦幻渐变，未来感 3D 艺术"><img src="assets/abstract.jpg" alt="梦幻三维风格"><span class="style-shade"></span><span class="style-copy"><strong>梦幻 3D</strong><small>超现实的色彩与想象</small></span><span class="style-arrow"><svg><use href="#i-arrow"/></svg></span></button>
+          </div>
+        </section>
+
+        <section class="light-recent-works">
+          <div class="section-heading compact"><h2>继续最近的创作</h2><button type="button">查看全部<svg><use href="#i-chevron"/></svg></button></div>
+          <div class="mini-work-row">
+            <button type="button"><img src="assets/landscape.jpg" alt="山湖日落"><span><strong>山湖日落</strong><small>4 个版本</small></span><svg><use href="#i-arrow"/></svg></button>
+            <button type="button"><img src="assets/city.jpg" alt="城市漫游"><span><strong>城市漫游</strong><small>8 个版本</small></span><svg><use href="#i-arrow"/></svg></button>
+            <button type="button"><img src="assets/portrait.jpg" alt="人像实验"><span><strong>人像实验</strong><small>3 个版本</small></span><svg><use href="#i-arrow"/></svg></button>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <!-- 方案 02：深色 Studio -->
+  <main class="concept concept-studio" id="studio" data-concept="studio">
+    <div class="studio-shell">
+      <header class="studio-topbar">
+        <a class="brand brand-studio" href="#studio"><span class="brand-mark"><svg><use href="#i-sparkles"/></svg></span><span>MUSE<sup>STUDIO</sup></span></a>
+        <div class="studio-breadcrumb"><span>创作空间</span><svg><use href="#i-chevron"/></svg><strong>未命名作品</strong></div>
+        <div class="studio-top-actions"><span class="saved-state"><i></i>所有更改已保存</span><button class="studio-credit" type="button"><svg><use href="#i-bolt"/></svg>100 <span>CREDITS</span></button><button class="avatar avatar-studio" type="button">L</button></div>
+      </header>
+
+      <aside class="studio-rail" aria-label="工作室导航">
+        <div class="rail-main">
+          <button class="active" type="button" aria-label="创作"><svg><use href="#i-sparkles"/></svg><span>创作</span></button>
+          <button type="button" aria-label="作品"><svg><use href="#i-grid"/></svg><span>作品</span></button>
+          <button type="button" aria-label="收藏"><svg><use href="#i-heart"/></svg><span>收藏</span></button>
+          <button type="button" aria-label="历史"><svg><use href="#i-clock"/></svg><span>历史</span></button>
+        </div>
+        <div class="rail-bottom"><button type="button" aria-label="帮助"><svg><use href="#i-help"/></svg></button><button type="button" aria-label="设置"><svg><use href="#i-settings"/></svg></button></div>
+      </aside>
+
+      <aside class="studio-control">
+        <div class="studio-control-heading"><div><span class="studio-kicker">CREATE / 001</span><h1>新创作</h1></div><button type="button" aria-label="更多"><svg><use href="#i-more"/></svg></button></div>
+        <div class="control-block prompt-block">
+          <div class="control-label"><label for="studio-prompt">描述画面</label><button type="button"><svg><use href="#i-sparkles"/></svg>智能润色</button></div>
+          <textarea id="studio-prompt" class="prompt-textarea">一间藏在森林里的玻璃小屋，清晨薄雾，阳光穿过树叶，宁静而电影感</textarea>
+          <div class="prompt-meta"><span>支持自然语言描述</span><span>31 / 500</span></div>
+        </div>
+        <div class="control-block">
+          <div class="control-label"><span>画面风格</span><small>自由选择</small></div>
+          <div class="studio-style-grid">
+            <button class="selected" type="button"><img src="assets/forest.jpg" alt="电影感"><span>电影感</span><i><svg><use href="#i-check"/></svg></i></button>
+            <button type="button"><img src="assets/abstract.jpg" alt="数字艺术"><span>数字艺术</span></button>
+            <button type="button"><img src="assets/flowers.jpg" alt="柔焦插画"><span>柔焦插画</span></button>
+          </div>
+        </div>
+        <div class="control-block">
+          <div class="control-label"><span>画幅比例</span><small>3 : 2</small></div>
+          <div class="ratio-switch"><button type="button"><i class="ratio-square"></i>1:1</button><button class="selected" type="button"><i class="ratio-landscape"></i>3:2</button><button type="button"><i class="ratio-portrait"></i>2:3</button><button type="button"><i class="ratio-wide"></i>16:9</button></div>
+        </div>
+        <div class="control-block studio-simple-options"><div><span>生成数量</span><strong>4 张</strong></div><div><span>智能优化</span><button class="toggle on" type="button" aria-label="智能优化已开启"><i></i></button></div></div>
+        <div class="studio-generate-wrap"><div><span>本次消耗</span><strong>4 <small>积分</small></strong></div><button class="studio-generate generate-demo" type="button"><svg><use href="#i-sparkles"/></svg>生成我的画面<svg><use href="#i-arrow"/></svg></button><p>约需 20 秒 · 失败自动退回积分</p></div>
+      </aside>
+
+      <section class="studio-stage">
+        <div class="stage-heading"><div><span class="studio-kicker">YOUR IMAGINATION, VISUALIZED</span><h2>灵感，即刻成形。</h2></div><div class="stage-heading-actions"><span>本次生成 · 4 张</span><button type="button" aria-label="更多"><svg><use href="#i-more"/></svg></button></div></div>
+        <div class="studio-gallery">
+          <article class="studio-art selected"><img src="assets/forest.jpg" alt="晨雾森林电影感画面"><div class="art-top"><span>01</span><button type="button" aria-label="收藏"><svg><use href="#i-heart"/></svg></button></div><div class="art-bottom"><span><i></i>当前选择</span><button type="button"><svg><use href="#i-download"/></svg>下载</button></div></article>
+          <article class="studio-art"><img src="assets/architecture.jpg" alt="现代建筑生成画面"><div class="art-top"><span>02</span><button type="button" aria-label="收藏"><svg><use href="#i-heart"/></svg></button></div><div class="art-hover">选择这张</div></article>
+          <article class="studio-art"><img src="assets/landscape.jpg" alt="山湖日落生成画面"><div class="art-top"><span>03</span><button type="button" aria-label="收藏"><svg><use href="#i-heart"/></svg></button></div><div class="art-hover">选择这张</div></article>
+          <article class="studio-art"><img src="assets/city.jpg" alt="幻想城市生成画面"><div class="art-top"><span>04</span><button type="button" aria-label="收藏"><svg><use href="#i-heart"/></svg></button></div><div class="art-hover">选择这张</div></article>
+        </div>
+        <div class="stage-next">
+          <div class="selected-summary"><img src="assets/forest.jpg" alt="当前选中缩略图"><span><small>已选择版本 01</small><strong>下一步，你想怎么调整？</strong></span></div>
+          <div class="next-actions"><button type="button">更像这张</button><button type="button">换一批</button><button class="primary-next generate-demo" type="button">继续创作<svg><use href="#i-arrow"/></svg></button></div>
+        </div>
+        <div class="stage-footnote"><span><kbd>⌘</kbd><kbd>↵</kbd> 快速生成</span><span>所有作品仅自己可见</span></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 方案 03：活力杂志 -->
+  <main class="concept concept-editorial" id="editorial" data-concept="editorial">
+    <header class="editorial-topbar">
+      <a class="editorial-logo" href="#editorial">MUSE<span>®</span><small>想象制造局</small></a>
+      <nav aria-label="杂志风导航"><a class="active" href="#editorial">开始创作</a><a href="#editorial">灵感画报</a><a href="#editorial">我的作品</a></nav>
+      <div class="editorial-account"><button type="button"><span>✦</span> 100 灵感值</button><span class="editorial-avatar">Hi, Lin</span></div>
+    </header>
+    <div class="editorial-ticker"><div><span>IMAGINE ANYTHING</span><i>✦</i><span>CREATE SOMETHING</span><i>✦</i><span>让想象力自由发生</span><i>✦</i><span>IMAGINE ANYTHING</span><i>✦</i><span>CREATE SOMETHING</span></div></div>
+
+    <section class="editorial-main">
+      <div class="editorial-copy">
+        <div class="editorial-issue"><span>VOL. 01</span><span>你的下一幅作品，从一句话开始</span></div>
+        <h1>把脑海里的<br><em>奇思妙想</em>，<br>画出来。</h1>
+        <p class="editorial-lead">不懂提示词？完全没关系。<br>只要告诉我们，你脑海里出现了什么。</p>
+        <section class="editorial-composer">
+          <div class="editorial-composer-label"><span>我的大胆想法</span><span>IDEA NO. 001</span></div>
+          <textarea class="prompt-textarea" aria-label="我的大胆想法">一间藏在森林里的玻璃小屋，清晨薄雾，阳光穿过树叶，宁静而电影感</textarea>
+          <div class="editorial-tags"><button class="selected" type="button">电影感</button><button type="button">柔焦</button><button type="button">自然光</button><button type="button">＋ 加点感觉</button></div>
+          <div class="editorial-compose-bottom"><button class="editorial-ratio" type="button"><svg><use href="#i-ratio"/></svg>横版 3:2<svg><use href="#i-down"/></svg></button><button class="editorial-generate generate-demo" type="button">让想象发生<svg><use href="#i-arrow"/></svg></button></div>
+        </section>
+        <div class="editorial-try"><span>没灵感？试试</span><button type="button" data-prompt="一只穿着黄色雨衣的柴犬，在雨夜的东京街头散步，霓虹倒影，电影感">雨夜柴犬</button><button type="button" data-prompt="一座漂浮在云海上的白色图书馆，阳光穿过拱形窗户，梦幻而宁静">云端图书馆</button></div>
+      </div>
+
+      <div class="editorial-visual" aria-label="灵感作品拼贴">
+        <div class="collage-note">MADE OF<br>PURE IMAGINATION</div>
+        <figure class="collage collage-main"><img src="assets/forest.jpg" alt="晨雾森林"><figcaption><span>01 / 自然梦境</span><span>FOREST IN THE MORNING</span></figcaption></figure>
+        <figure class="collage collage-portrait"><img src="assets/portrait.jpg" alt="人像灵感"><figcaption>02 / 人像实验</figcaption></figure>
+        <figure class="collage collage-abstract"><img src="assets/abstract.jpg" alt="抽象色彩"><figcaption>03 / 色彩练习</figcaption></figure>
+        <div class="collage-sticker"><span>✦</span><strong>4</strong><small>灵感值 / 次</small></div>
+        <div class="collage-caption"><span>不需要标准答案</span><strong>每一种想象，都值得被看见。</strong></div>
+      </div>
+    </section>
+
+    <footer class="editorial-footer"><span>创作可以很简单</span><div><strong>01</strong> 说出一个想法<svg><use href="#i-arrow"/></svg><strong>02</strong> 挑选喜欢的画面<svg><use href="#i-arrow"/></svg><strong>03</strong> 继续聊，直到满意</div><a href="#editorial">查看灵感画报 <svg><use href="#i-arrow"/></svg></a></footer>
+  </main>
+
+  <!-- 方案 04：东方留白 -->
+  <main class="concept concept-ink" id="ink" data-concept="ink">
+    <header class="ink-topbar">
+      <a class="ink-brand" href="#ink"><span class="ink-seal">墨</span><span><strong>MUSE</strong><small>墨境 · AI 作画</small></span></a>
+      <nav aria-label="东方留白导航"><a class="active" href="#ink">作画</a><a href="#ink">藏画</a><a href="#ink">游园</a></nav>
+      <div class="ink-account"><span>我有 <strong>100</strong> 枚灵感</span><button type="button">林</button></div>
+    </header>
+    <section class="ink-main">
+      <div class="ink-copy">
+        <div class="ink-edition"><span>AI INK STUDIO</span><i></i><span>第〇〇一期</span></div>
+        <h1>言有尽，<br><em>意无穷。</em></h1>
+        <p class="ink-lead">以一言，成一境。<br>不必懂得作画，只需说出心中所见。</p>
+        <section class="ink-composer">
+          <div class="ink-composer-heading"><span>此刻，你看见了什么？</span><button type="button"><svg><use href="#i-sparkles"/></svg>为我添意</button></div>
+          <textarea class="prompt-textarea" aria-label="此刻你看见了什么">雨过青山，云雾绕峰，一叶扁舟行于湖面，远处有白鹭飞过，留白，宋代山水画意</textarea>
+          <div class="ink-styles"><button class="selected" type="button">写意</button><button type="button">工笔</button><button type="button">青绿</button><button type="button">留白</button><button type="button">不限</button></div>
+          <div class="ink-compose-footer"><div><button type="button"><svg><use href="#i-ratio"/></svg>横幅 3:2</button><button type="button">四幅</button></div><button class="ink-generate generate-demo" type="button"><span>落笔</span><small>耗 4 灵感</small><svg><use href="#i-arrow"/></svg></button></div>
+        </section>
+        <div class="ink-example"><span>没有头绪？</span><button type="button" data-prompt="月下松林，一间茶室亮着暖灯，门外落雪，宋人画意，安静而悠远">且来一句「月下松林，围炉煮茶」</button></div>
+      </div>
+      <div class="ink-gallery" aria-label="东方意境作品">
+        <span class="ink-background-word" aria-hidden="true">境</span>
+        <div class="ink-gallery-note"><span>MUSE GALLERY</span><strong>山色有无中</strong><small>想象之作 · 二〇二六</small></div>
+        <figure class="ink-scroll"><div class="ink-scroll-image"><img src="assets/landscape.jpg" alt="山湖霞光东方意境"></div><figcaption><span><strong>山湖映霞</strong><small>自然入画 · 其一</small></span><i>墨境</i></figcaption></figure>
+        <figure class="ink-fan"><img src="assets/forest.jpg" alt="晨雾森林扇面"><figcaption>林间听风</figcaption></figure>
+        <div class="ink-vertical-note">山川草木<br>皆有生意</div>
+        <span class="ink-red-stamp">想<br>象</span>
+      </div>
+    </section>
+    <footer class="ink-footer"><span>一念</span><i></i><span>一语</span><i></i><span>一画</span><p>让东方意境，与当代想象相逢。</p><a href="#ink">进入藏画阁 <svg><use href="#i-arrow"/></svg></a></footer>
+  </main>
+
+  <!-- 方案 05：梦境画廊 -->
+  <main class="concept concept-dream" id="dream" data-concept="dream">
+    <header class="dream-topbar">
+      <a class="dream-brand" href="#dream"><span>✦</span><strong>MUSE</strong><small>THE DREAM ATELIER</small></a>
+      <nav aria-label="梦境画廊导航"><a class="active" href="#dream">造梦空间</a><a href="#dream">梦境画廊</a><a href="#dream">我的珍藏</a></nav>
+      <div class="dream-account"><span><i></i>100 梦境碎片</span><button type="button">L</button></div>
+    </header>
+    <section class="dream-main">
+      <div class="dream-visual" aria-label="梦境作品陈列">
+        <span class="dream-orbit orbit-one"></span><span class="dream-orbit orbit-two"></span>
+        <span class="dream-star star-one">✦</span><span class="dream-star star-two">✧</span><span class="dream-star star-three">✦</span>
+        <div class="dream-arch"><img src="assets/forest.jpg" alt="晨雾森林梦境"><div class="dream-arch-caption"><span>DREAM NO. 001</span><strong>雾起时，森林有了回声</strong><small>AI IMAGINATION · 2026</small></div></div>
+        <figure class="dream-polaroid"><img src="assets/city.jpg" alt="夜色城市梦境"><figcaption>另一个夜晚</figcaption></figure>
+        <div class="dream-moon"><img src="assets/abstract.jpg" alt="流动色彩梦境"></div>
+        <div class="dream-visual-note"><span>“</span><p>我们不是在生成图片，<br>是在收集未曾存在的梦。</p></div>
+      </div>
+      <div class="dream-copy">
+        <div class="dream-eyebrow"><span></span>YOUR IMAGINATION, AFTER DARK</div>
+        <h1>今夜，<br>梦由你<em>执笔。</em></h1>
+        <p class="dream-lead">闭上眼，回想一个画面。<br>告诉我它的颜色、气息，和一点点不真实。</p>
+        <section class="dream-composer">
+          <div class="dream-composer-heading"><span>你今天梦见了什么？</span><small>把片段说出来就好</small></div>
+          <textarea class="prompt-textarea" aria-label="你今天梦见了什么">一间藏在森林里的玻璃小屋，清晨薄雾，阳光穿过树叶，时间在这里慢下来，像一场不愿醒来的梦</textarea>
+          <div class="dream-styles"><button class="selected" type="button">梦境胶片</button><button type="button">柔光油画</button><button type="button">超现实</button></div>
+          <div class="dream-compose-footer"><button class="dream-reference" type="button"><svg><use href="#i-plus"/></svg>添一段现实</button><button class="dream-generate generate-demo" type="button"><span>进入梦境</span><small>4 ✦</small><svg><use href="#i-arrow"/></svg></button></div>
+        </section>
+        <div class="dream-footnote"><span>不必完整，梦本来就没有逻辑。</span><button type="button" data-prompt="一座漂浮在云海上的图书馆，月光从拱形窗户洒进来，书架没有尽头，静谧而超现实">给我一个梦的片段 <svg><use href="#i-arrow"/></svg></button></div>
+      </div>
+    </section>
+    <footer class="dream-footer"><div><span>YOUR DREAM ARCHIVE</span><strong>12 个梦，已被珍藏</strong></div><div class="dream-history"><img src="assets/landscape.jpg" alt="山湖梦境"><img src="assets/portrait.jpg" alt="人物梦境"><img src="assets/flowers.jpg" alt="花丛梦境"><span>＋9</span></div><a href="#dream">打开我的梦境画廊 <svg><use href="#i-arrow"/></svg></a></footer>
+  </main>
+
+  <!-- 方案 06：灵感游乐场 -->
+  <main class="concept concept-play" id="play" data-concept="play">
+    <header class="play-topbar">
+      <a class="play-logo" href="#play"><span>MUSE</span><strong>CLUB!</strong></a>
+      <nav aria-label="灵感游乐场导航"><a class="active" href="#play">灵感游乐场</a><a href="#play">我的作品</a><a href="#play">脑洞补给站</a></nav>
+      <div class="play-account"><button type="button">⚡ 100 点脑洞</button><span>Lin 😎</span></div>
+    </header>
+    <section class="play-main">
+      <div class="play-copy">
+        <div class="play-welcome"><span>WELCOME TO THE IDEA CLUB</span><i>✦</i><span>今天也要脑洞大开</span></div>
+        <h1>别想了，<br><span>画个大的！</span><i>↗</i></h1>
+        <p>这里没有标准答案，只有“还能这样？”<br>说一句人话，剩下的交给想象力。</p>
+        <section class="play-composer">
+          <div class="play-composer-label"><span>我有一个大胆的想法</span><i>💡</i></div>
+          <textarea class="prompt-textarea" aria-label="我有一个大胆的想法">一只戴着墨镜的柴犬，开着复古敞篷车去海边，风吹起耳朵，色彩明亮，快乐得像电影海报</textarea>
+          <div class="play-styles"><button class="selected" type="button">快乐胶片</button><button type="button">软萌插画</button><button type="button">脑洞大开</button></div>
+          <div class="play-compose-footer"><button class="play-ratio" type="button"><svg><use href="#i-ratio"/></svg>横一点 3:2<svg><use href="#i-down"/></svg></button><button class="play-generate generate-demo" type="button">给我变出来！<span>✦ 4</span><svg><use href="#i-arrow"/></svg></button></div>
+          <span class="play-tape" aria-hidden="true"></span>
+        </section>
+        <div class="play-prompt-ideas"><span>脑子空空？抽一个</span><button type="button" data-prompt="一只穿着黄色雨衣的柴犬，在雨夜的东京街头散步，霓虹倒影，电影海报">🐕 雨夜柴犬</button><button type="button" data-prompt="一座漂浮在云海上的白色图书馆，阳光穿过拱形窗户，梦幻而宁静">☁️ 云端图书馆</button></div>
+      </div>
+      <div class="play-board" aria-label="快乐灵感作品墙">
+        <div class="play-board-label"><span>FRESH IDEAS</span><strong>今日脑洞播报</strong></div>
+        <figure class="play-photo play-photo-main"><img src="assets/portrait.jpg" alt="快乐人像灵感"><figcaption><strong>今天的我，很有戏</strong><span># 人像可以很有趣</span></figcaption><i>😎</i></figure>
+        <figure class="play-photo play-photo-product"><img src="assets/product.jpg" alt="极简产品灵感"><figcaption>极简，但不无聊！</figcaption></figure>
+        <div class="play-blob"><img src="assets/abstract.jpg" alt="彩色脑洞"><span>100%<br>纯脑洞</span></div>
+        <div class="play-wow">WOW!</div><span class="play-flower">✳</span><span class="play-spark">✦</span>
+        <div class="play-note"><strong>没有画不好</strong><span>只有还没想到</span><i>♡</i></div>
+      </div>
+    </section>
+    <footer class="play-footer"><span>PLAY OF THE DAY</span><div><strong>今天大家也在画</strong><button type="button" data-prompt="在月球开一家深夜食堂，窗外是地球，暖色灯光，温馨又荒诞">🌙 月球深夜食堂</button><button type="button" data-prompt="猫咪经营的花店，奶油色小店，治愈插画，门口有一只晒太阳的狗">🐱 猫咪花店</button><button type="button" data-prompt="会飞的复古电车穿过云海，乘客是各种小动物，童话电影感">🚃 云海电车</button></div><a href="#play">看看更多脑洞 <svg><use href="#i-arrow"/></svg></a></footer>
+  </main>
+
+  <!-- 方案 07：白日梦境，融合 05 的产品语言与 03 的舒适浅色构图 -->
+  <main class="concept concept-daydream" id="daydream" data-concept="daydream">
+    <header class="daydream-topbar">
+      <a class="daydream-brand" href="#daydream"><span>✦</span><strong>MUSE</strong><small>DAYDREAM ATELIER</small></a>
+      <nav aria-label="白日梦境导航"><a class="active" href="#daydream">做个白日梦</a><a href="#daydream">灵感画廊</a><a href="#daydream">我的珍藏</a></nav>
+      <div class="daydream-account"><span><i>✦</i> 100 枚梦境碎片</span><button type="button">Lin</button></div>
+    </header>
+    <section class="daydream-main">
+      <div class="daydream-copy">
+        <div class="daydream-eyebrow"><span></span>A LITTLE DREAM IN DAYLIGHT</div>
+        <h1>白日，<br>也适合<em>做梦。</em></h1>
+        <p class="daydream-lead">不必等到夜晚。<br>把一个念头、一种颜色，或一个模糊的画面告诉我。</p>
+        <section class="daydream-composer">
+          <div class="daydream-composer-heading"><span>今天，想做一个怎样的梦？</span><button type="button"><svg><use href="#i-sparkles"/></svg>帮我圆梦</button></div>
+          <textarea class="prompt-textarea" aria-label="今天想做一个怎样的梦">一间藏在森林里的玻璃小屋，清晨薄雾，阳光穿过树叶，时间在这里慢下来，像一场不愿醒来的梦</textarea>
+          <div class="daydream-styles"><button class="selected" type="button">晨光胶片</button><button type="button">柔光油画</button><button type="button">轻轻超现实</button></div>
+          <div class="daydream-compose-footer"><button class="daydream-reference" type="button"><svg><use href="#i-plus"/></svg>添一段现实</button><button class="daydream-generate generate-demo" type="button"><span>做个白日梦</span><small>4 ✦</small><svg><use href="#i-arrow"/></svg></button></div>
+        </section>
+        <div class="daydream-example"><span>不必完整，梦本来就没有逻辑。</span><button type="button" data-prompt="一座漂浮在云海上的白色图书馆，阳光穿过拱形窗户，微风吹动书页，安静而明亮">给我一个梦的片段 <svg><use href="#i-arrow"/></svg></button></div>
+      </div>
+      <div class="daydream-visual" aria-label="日光梦境作品拼贴">
+        <span class="daydream-sun"></span><span class="daydream-orbit"></span><span class="daydream-star star-a">✦</span><span class="daydream-star star-b">✧</span>
+        <div class="daydream-note"><span>THE DAYDREAM COLLECTION</span><strong>把一瞬的心动，<br>留在日光里。</strong><small>VOL. 01 · MORNING MIST</small></div>
+        <figure class="daydream-arch"><img src="assets/forest.jpg" alt="晨雾森林白日梦"><figcaption><span>DREAM NO. 001</span><strong>雾起时，森林有了回声</strong><small>一个关于清晨的梦</small></figcaption></figure>
+        <figure class="daydream-polaroid"><img src="assets/landscape.jpg" alt="日光山湖梦境"><figcaption><span>另一个晴朗的梦</span><i>↗</i></figcaption></figure>
+        <div class="daydream-moon"><img src="assets/abstract.jpg" alt="柔和色彩梦境"><span>一点不真实</span></div>
+        <div class="daydream-sticker"><span>DAY</span><strong>dream</strong><small>EST. 2026</small></div>
+        <div class="daydream-handnote">“<br><span>这一刻，<br>时间慢一点。</span></div>
+      </div>
+    </section>
+    <footer class="daydream-footer"><div><span>YOUR DAYDREAM ARCHIVE</span><strong>12 个梦，被日光温柔收藏</strong></div><div class="daydream-steps"><span>说一个片段</span><i>→</i><span>选一张心动</span><i>→</i><span>慢慢改成喜欢</span></div><a href="#daydream">打开我的梦境画廊 <svg><use href="#i-arrow"/></svg></a></footer>
+  </main>
+
+  <div class="demo-toast" role="status" aria-live="polite"><span><svg><use href="#i-sparkles"/></svg></span><div><strong>这是静态视觉方案</strong><small>确认设计方向后，再接入具体功能</small></div><button type="button" aria-label="关闭">×</button></div>
+  <script src="app.js"></script>
+</body>
+</html>
