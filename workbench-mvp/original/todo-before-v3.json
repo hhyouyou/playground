@@ -1,0 +1,105 @@
+{
+  "version": 2,
+  "updatedAt": 1795963063075,
+  "items": [
+    {
+      "id": "75ab4088-5d8b-4a60-8b60-bd3d335d4ae9",
+      "text": "黄金矿工小游戏",
+      "kind": "todo",
+      "done": false,
+      "createdAt": 1795963063074,
+      "doneAt": null,
+      "due": null,
+      "pinned": false,
+      "order": 0
+    },
+    {
+      "id": "f1564785-9fa3-4c82-adbd-12b2a3dafc43",
+      "text": "产品推进工作台：让 AI 自动评估、孵化并推进个人 Idea，用工作台自身的搭建完成首次验证",
+      "kind": "idea",
+      "done": false,
+      "createdAt": 1795962968008,
+      "doneAt": null,
+      "due": null,
+      "pinned": false,
+      "order": 1
+    },
+    {
+      "id": "308b2b7a-86f3-4302-8d1d-b375948742dc",
+      "text": "分享一个小红书链接，读取其中的内容",
+      "kind": "todo",
+      "done": false,
+      "createdAt": 1795958239311,
+      "doneAt": null,
+      "due": null,
+      "pinned": false,
+      "order": 2
+    },
+    {
+      "id": "e1581464-2ddf-48a4-aa06-de26033f4439",
+      "text": "租一台服务器做 AI 服务站，只服务团队约5人：手机/PC 通过网站访问使用 AI；服务端统一配置公共 Agent、MCP、Skill、AI 模型供成员通用",
+      "kind": "idea",
+      "done": false,
+      "createdAt": 1795946722369,
+      "doneAt": null,
+      "due": null,
+      "pinned": false,
+      "order": 3
+    },
+    {
+      "id": "46bdb6f3-96f1-4284-8fdb-191cc18429a2",
+      "text": "复用 aidesktop 中的模型库，做个模型展览",
+      "kind": "todo",
+      "done": false,
+      "createdAt": 1795945408474,
+      "doneAt": null,
+      "due": null,
+      "pinned": false,
+      "order": 4
+    },
+    {
+      "id": "ca8480d4-ea1c-4472-ab1e-daede6bf080f",
+      "text": "桌子上做个置物架",
+      "kind": "todo",
+      "done": false,
+      "createdAt": 1795945408460,
+      "doneAt": null,
+      "due": null,
+      "pinned": false,
+      "order": 5
+    },
+    {
+      "id": "de93359d-0619-4eb7-8600-712f014edb97",
+      "text": "3d模型空间",
+      "kind": "todo",
+      "done": false,
+      "createdAt": 1794924244042,
+      "doneAt": null,
+      "due": null,
+      "pinned": false,
+      "order": 6
+    },
+    {
+      "id": "71ef9115-da26-44bc-80e2-e1a599a9a94b",
+      "text": "共享充电宝运营模拟游戏",
+      "kind": "todo",
+      "done": false,
+      "createdAt": 1794751458837,
+      "doneAt": null,
+      "due": null,
+      "pinned": false,
+      "order": 7
+    },
+    {
+      "id": "daefa84a-5109-4fbc-ae31-27b8d0bca532",
+      "text": "影音资源",
+      "kind": "todo",
+      "done": true,
+      "createdAt": 1794751430866,
+      "doneAt": 1794835997310,
+      "due": null,
+      "pinned": false,
+      "order": 8
+    }
+  ]
+}

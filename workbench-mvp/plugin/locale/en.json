@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Personal list & Idea workbench",
+    "description": "Keeps the lightweight personal todo and idea list and adds an Idea workbench with Idea, Incubation, and Product stages. Dynamic queues cover inbox, active, decision-needed, paused, blocked, and archived states. Each idea carries its value hypothesis, key uncertainty, next action, assessment evidence, latest conclusion, review date, AI scope, and a timeline of research, prototype, validation, and decision runs. Opt-in automation uses a native DSH Schedule to claim at most one idea per occurrence, daily or more frequently, with an Advance once now action. Paused, archived, and decision-blocked ideas are skipped. The Agent tool cannot approve productization; Worker instructions prohibit autonomous payment, external publishing, and launch, while actual permissions remain governed by DSH authorization and approvals. Both pages and the todo_list and idea_workbench tools share the local ~/.dsh/todo/todo.json document, migrate v2 data transparently, and serialize read-modify-write transactions with atomic replacement. Disabling the plugin removes its pages, routes, and tools and pauses its owned schedule without deleting saved data."
+  }
+}
