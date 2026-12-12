@@ -47,6 +47,13 @@ desktop.ini
 .vscode/
 *.swp
 
+# --- 本机备份与可再生的构建产物 -------------------------------------------
+# 手工备份目录：历史版本已经由 git 记录，再存一份快照只会让仓库变大。
+.backup/
+# muse-ai-concepts 的单文件预览约 16 MB，由 build_standalone.py 从 product.html 与 assets 生成；
+# 需要时运行 `python build_standalone.py` 重建，不提交。
+muse-ai-concepts/muse-daydream-prototype.html
+
 # --- 广场内的外部参考代码 -------------------------------------------------
 # 第三方仓库的本地克隆（自带 .git，用于阅读和对照），不属于本广场的 idea，
 # 也不应该被当成子模块提交。需要长期引用时，在 IDEA.md 里记录上游地址即可。
