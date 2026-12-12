@@ -26,16 +26,28 @@ import {
   getSwingMultiplier,
   getWeightClass,
 } from './character-core.js';
+import { SHOP_SCENE_SLOTS, getPurchaseMotion, getShopOfferAtPoint, getVisibleShopPurchases, isCampSceneVisible } from './camp-core.js';
+import {
+  SNAPSHOT_INTERVAL_MS,
+  applyInterpolatedVisualFrame,
+  captureVisualFrame,
+  getInterpolationDuration,
+  interpolateVisualFrame,
+} from './network-interpolation.js';
+import { LanSession, getRequestedNetworkRole, getRequestedRoomCode } from './network.js';
 
 const $ = (selector) => document.querySelector(selector);
 const canvas = $('#gameCanvas');
-const ctx = canvas.getContext('2d');
+let ctx = canvas.getContext('2d');
 const gameOverlay = $('#gameOverlay');
 const helpDialog = $('#helpDialog');
 const MIN_HOOK_LENGTH = HOOK.minLength;
 const MAX_SWING_ANGLE = HOOK.maxAngle;
 const HIGH_SCORE_KEY = 'gold-rush-high-score';
 const SOUND_KEY = 'gold-rush-sound';
+const NETWORK_HOST_KEY = 'gold-rush-lan-active-host';
+const NETWORK_HOST_CONFIG_KEY = 'gold-rush-lan-host-config';
+const NETWORK_TERMINAL_ERRORS = new Set(['room-not-found', 'invalid-token', 'room-full', 'guest-not-joined', 'invalid-role']);
 const LEVEL_THEMES = Object.freeze([
   { id: 'desert', name: '荒漠矿区', skyTop: '#efd39a', skyBottom: '#e8b872', mountain: '#c99058', mountainDark: '#b77b4c', soilTop: '#8b5839', soilMid: '#70432f', soilBottom: '#4c3027', strata: '#a46943', surface: '#b67b48' },
   { id: 'crystal', name: '水晶洞窟', skyTop: '#9fc8c2', skyBottom: '#789d99', mountain: '#688c87', mountainDark: '#53736f', soilTop: '#4d6563', soilMid: '#394d50', soilBottom: '#29383f', strata: '#70a9a0', surface: '#66867a' },
@@ -68,6 +80,30 @@ let goalAnnounced = false;
 let shopStockByPlayer = [];
 let shopPlayerIndex = 0;
 let shopMessage = '';
+let shopPurchases = [];
+let networkRole = getRequestedNetworkRole();
+let networkHostEnabled = false;
+let networkSession = null;
+let networkRoom = null;
+let networkConnected = false;
+let networkGuestConnected = false;
+let networkGuestReady = false;
+let networkRevision = 0;
+let networkLastInputSequence = -1;
+let networkAppliedRevision = -1;
+let networkLastBroadcast = 0;
+let networkWorker = null;
+let networkWorkerTimestamp = 0;
+let networkWorkerUiTimestamp = 0;
+let networkDriverFailed = false;
+let networkRecoveringHost = false;
+let networkClosed = false;
+let networkError = '';
+let networkVisualPrevious = null;
+let networkVisualTarget = null;
+let networkVisualStartedAt = 0;
+let networkVisualSnapshotAt = 0;
+let networkVisualDuration = SNAPSHOT_INTERVAL_MS;
 let highScore = readHighScore(difficultyId);
 let phaseBeforeHelp = null;
 let toastTimer = null;
@@ -127,8 +163,13 @@ function setReaction(player, reaction, duration = 1) {
   player.visual.reactionTime = Math.max(player.visual.reactionTime || 0, duration);
 }
 
-function sendEmote(playerIndex, type) {
+function sendEmote(playerIndex, type, fromNetwork = false) {
   const player = players[playerIndex];
+  if (networkRole === 'guest' && !fromNetwork) {
+    if (playerIndex === 1) networkSendInput('emote', { type });
+    return;
+  }
+  if (networkRole === 'host' && playerIndex === 1 && !fromNetwork) return;
   if (phase !== 'playing' || !player || !['wave', 'point', 'like'].includes(type)) return;
   setReaction(player, type, 1.35);
   emotes.push({ playerId: player.id, type, x: player.origin.x, y: player.origin.y - 112, life: 1.35, maxLife: 1.35 });
@@ -356,6 +397,11 @@ function syncCanvasResolution() {
   }
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   ctx.imageSmoothingEnabled = true;
+  if ($('#canvasWrap').parentElement.id === 'sceneStage') {
+    $('#scenePanel').style.height = window.innerWidth <= 850 ? 'auto' : `${canvas.getBoundingClientRect().height}px`;
+  } else {
+    $('#scenePanel').style.height = '';
+  }
 }
 
 function makeShape(seed, points = 9) {
@@ -387,6 +433,14 @@ function setupLevel() {
   updateUI();
 }
 
+function retryGame() {
+  if (networkRole === 'guest') {
+    networkSendInput('retry');
+    return;
+  }
+  newGame(true);
+}
+
 function newGame(autoStart = false) {
   level = 1;
   window.clearTimeout(toastTimer);
@@ -405,6 +459,8 @@ function newGame(autoStart = false) {
   shopStockByPlayer = [];
   shopPlayerIndex = 0;
   shopMessage = '';
+  shopPurchases = [];
+  networkGuestReady = false;
   highScore = readHighScore(difficultyId);
   setupLevel();
   if (autoStart) startPlaying();
@@ -466,15 +522,31 @@ function selectMode(count) {
   showOverlay('ready');
 }
 
+function selectLocalMode(count) {
+  if (networkRole === 'guest') return;
+  closeNetworkSession();
+  networkRole = null;
+  networkHostEnabled = false;
+  selectMode(count);
+}
+
+function selectNetworkHostMode() {
+  if (phase !== 'ready') return;
+  networkRole = 'host';
+  networkHostEnabled = true;
+  selectMode(2);
+}
+
 function selectCharacter(playerIndex, characterId) {
-  if (phase !== 'ready' || !players[playerIndex] || !CHARACTERS[characterId]) return;
+  if (!['ready', 'networkLobby'].includes(phase) || !players[playerIndex] || !CHARACTERS[characterId]) return;
   const player = players[playerIndex];
   player.characterId = characterId;
   player.color = getCharacter(characterId).color;
   player.dynamites = getInitialDynamites(characterId);
   player.visual = createVisualState(playerIndex * 1.7);
   sound.play('click');
-  showOverlay('ready');
+  if (phase === 'networkLobby') showNetworkLobby();
+  else showOverlay('ready');
   updateUI();
 }
 
@@ -491,29 +563,103 @@ function placeCanvasForSetup() {
   $('#setupStage').appendChild($('#canvasWrap'));
   $('#setupScreen').hidden = false;
   $('#playShell').hidden = true;
+  $('#sceneScreen').hidden = true;
   syncCanvasResolution();
 }
 
 function placeCanvasForPlay() {
   $('#playShell').insertBefore($('#canvasWrap'), $('.game-controls'));
   $('#setupScreen').hidden = true;
+  $('#sceneScreen').hidden = true;
   $('#playShell').hidden = false;
   syncCanvasResolution();
+}
+
+function placeCanvasForScene() {
+  window.clearTimeout(toastTimer);
+  $('#statusToast').classList.remove('show');
+  $('#sceneStage').appendChild($('#canvasWrap'));
+  $('#setupScreen').hidden = true;
+  $('#playShell').hidden = true;
+  $('#sceneScreen').hidden = false;
+  gameOverlay.classList.remove('visible', 'shop-mode');
+  syncCanvasResolution();
+}
+
+function startNetworkDriver() {
+  if (networkRole !== 'host' || networkWorker) return;
+  networkWorkerTimestamp = performance.now();
+  networkWorkerUiTimestamp = 0;
+  try {
+    networkWorker = new Worker(new URL('./network-worker.js', import.meta.url));
+    networkWorker.addEventListener('message', (event) => {
+      if (event.data?.type !== 'tick' || networkRole !== 'host') return;
+      const now = performance.now();
+      const dt = Math.min(0.05, Math.max(0, (now - networkWorkerTimestamp) / 1000));
+      networkWorkerTimestamp = now;
+      if (phase === 'playing') updateGame(dt);
+      else if (phase === 'shop' || phase === 'gameOver') {
+        updateEffects(dt);
+        if (phase === 'shop') updateShopPurchases(dt);
+      }
+      if (phase !== 'paused') updateVisuals(dt);
+      if (networkSession?.connected && now - networkLastBroadcast >= 1000 / 15) {
+        broadcastNetworkSnapshot();
+        networkLastBroadcast = now;
+      }
+      if (now - networkWorkerUiTimestamp >= 200) {
+        updateUI();
+        networkWorkerUiTimestamp = now;
+      }
+    });
+    networkWorker.addEventListener('error', () => {
+      networkDriverFailed = true;
+      networkWorker?.terminate();
+      networkWorker = null;
+    });
+  } catch {
+    networkDriverFailed = true;
+    networkWorker = null;
+  }
+}
+
+function stopNetworkDriver() {
+  networkWorker?.terminate();
+  networkWorker = null;
+  networkWorkerTimestamp = 0;
+  networkWorkerUiTimestamp = 0;
+  networkDriverFailed = false;
+}
+
+function startSelectedGame() {
+  if (networkHostEnabled) {
+    void startNetworkHostRoom();
+    return;
+  }
+  startPlaying();
 }
 
 function startPlaying() {
   sound.ensureContext();
   sound.play('click');
   phase = 'playing';
+  if (networkRole === 'host') startNetworkDriver();
   placeCanvasForPlay();
   lastTimestamp = performance.now();
   hideOverlay();
   announce(`${playerCount === 2 ? '双人协作' : '单人'}模式，${mission.name}，第 ${level} 关开始，团队目标 ${money(goal)}`);
   updateUI();
+  $('#dropButton').focus({ preventScroll: true });
 }
 
-function dropHook(player = players[0]) {
-  if (!player || phase !== 'playing' || player.hook.mode !== 'swing' || timeUp) return;
+function dropHook(player = players[0], fromNetwork = false) {
+  if (!player) return;
+  if (networkRole === 'guest' && !fromNetwork) {
+    if (player.id === 1) networkSendInput('drop');
+    return;
+  }
+  if (networkRole === 'host' && player.id === 1 && !fromNetwork) return;
+  if (phase !== 'playing' || player.hook.mode !== 'swing' || timeUp) return;
   player.hook.mode = 'extending';
   player.hook.hadCatch = false;
   player.hook.justReturned = false;
@@ -523,8 +669,14 @@ function dropHook(player = players[0]) {
   updateUI();
 }
 
-function useDynamite(player = players[0]) {
-  if (!player || phase !== 'playing' || player.hook.mode !== 'retract' || !player.hook.caught || player.dynamites <= 0) return;
+function useDynamite(player = players[0], fromNetwork = false) {
+  if (!player) return;
+  if (networkRole === 'guest' && !fromNetwork) {
+    if (player.id === 1) networkSendInput('dynamite');
+    return;
+  }
+  if (networkRole === 'host' && player.id === 1 && !fromNetwork) return;
+  if (phase !== 'playing' || player.hook.mode !== 'retract' || !player.hook.caught || player.dynamites <= 0) return;
   const target = player.hook.caught;
   player.dynamites -= 1;
   target.state = 'collected';
@@ -539,8 +691,14 @@ function useDynamite(player = players[0]) {
   updateUI();
 }
 
-function useHourglass(player = players[0]) {
-  if (!player || phase !== 'playing' || player.hourglasses <= 0 || timeUp) return;
+function useHourglass(player = players[0], fromNetwork = false) {
+  if (!player) return;
+  if (networkRole === 'guest' && !fromNetwork) {
+    if (player.id === 1) networkSendInput('hourglass');
+    return;
+  }
+  if (networkRole === 'host' && player.id === 1 && !fromNetwork) return;
+  if (phase !== 'playing' || player.hourglasses <= 0 || timeUp) return;
   player.hourglasses -= 1;
   timeLeft += 12;
   addFloatingText(player.origin.x + 45, player.origin.y - 50, `${player.name} · 时间 +12秒`, '#d5f2bd');
@@ -551,20 +709,32 @@ function useHourglass(player = players[0]) {
   updateUI();
 }
 
-function pauseGame() {
+function pauseGame(fromNetwork = false) {
+  if (networkRole === 'guest' && !fromNetwork) {
+    networkSendInput('pause', { paused: true });
+    return;
+  }
   if (phase !== 'playing') return;
+  phaseBeforeHelp = null;
   phase = 'paused';
   showOverlay('paused');
+  $('#resumeGameButton')?.focus({ preventScroll: true });
   updateUI();
 }
 
-function resumeGame() {
+function resumeGame(fromNetwork = false) {
+  if (networkRole === 'guest' && !fromNetwork) {
+    networkSendInput('pause', { paused: false });
+    return;
+  }
   if (phase !== 'paused') return;
   phase = 'playing';
   lastTimestamp = performance.now();
+  placeCanvasForPlay();
   hideOverlay();
   sound.play('click');
   updateUI();
+  $('#pauseButton').focus({ preventScroll: true });
 }
 
 function finishLevel() {
@@ -576,25 +746,37 @@ function finishLevel() {
   if (succeeded) {
     phase = 'shop';
     shopStockByPlayer = players.map(() => getShopStock());
+    shopPurchases = [];
+    networkGuestReady = false;
     shopPlayerIndex = 0;
     shopMessage = `团队本关收获 ${money(total - levelStartScore)} · 每位玩家各有三件随机商品`;
     sound.play('success');
     spawnConfetti();
     showOverlay('shop');
+    ($('#scenePanel .shop-buy:not(:disabled)') || $('#nextLevelButton'))?.focus({ preventScroll: true });
     announce(`目标达成，团队成绩 ${money(total)}，矿工商店已开门`);
   } else {
     phase = 'gameOver';
     sound.play('fail');
     showOverlay('gameOver');
+    $('#retryGameButton')?.focus({ preventScroll: true });
     announce(`本关结束，团队还差 ${money(goal - total)}`);
   }
   updateUI();
 }
 
 function buyShopItem(offerId) {
-  if (phase !== 'shop') return;
-  const player = players[shopPlayerIndex];
-  const offers = shopStockByPlayer[shopPlayerIndex];
+  if (networkRole === 'guest') {
+    networkSendInput('shop-buy', { offerId });
+    return;
+  }
+  buyShopItemForPlayer(shopPlayerIndex, offerId);
+}
+
+function buyShopItemForPlayer(playerIndex, offerId) {
+  if (phase !== 'shop' || !players[playerIndex] || !shopStockByPlayer[playerIndex]) return;
+  const player = players[playerIndex];
+  const offers = shopStockByPlayer[playerIndex];
   const offer = offers.find((entry) => entry.id === offerId);
   const definition = SHOP_CATALOG.find((entry) => entry.id === offerId);
   const result = purchaseShopOffer(offer, player);
@@ -606,17 +788,31 @@ function buyShopItem(offerId) {
     player.dynamites = result.state.dynamites;
     player.hourglasses = result.state.hourglasses;
     player.pendingBuffs = result.state.pendingBuffs;
-    shopStockByPlayer[shopPlayerIndex] = offers.map((entry) => entry.id === offerId ? result.offer : entry);
+    shopStockByPlayer[playerIndex] = offers.map((entry) => entry.id === offerId ? result.offer : entry);
+    shopPurchases.push({ offerId, playerIndex, slotIndex: offers.findIndex((entry) => entry.id === offerId), time: 0, duration: reducedMotion ? 0.01 : 1.25 });
+    setReaction(player, 'like', 1.1);
+    cartBounce = 0.35;
     shopMessage = `${player.name} 已购买「${definition.name}」${definition.buff ? '，将在下一关生效。' : '，已放入背包。'}`;
     sound.play('collect');
   }
   announce(shopMessage);
   showOverlay('shop');
   updateUI();
+  if (playerIndex === shopPlayerIndex) ($('#scenePanel .shop-buy:not(:disabled)') || $('#nextLevelButton'))?.focus({ preventScroll: true });
 }
 
 function nextLevel() {
+  if (networkRole === 'guest') {
+    networkSendInput('shop-ready');
+    return;
+  }
   if (phase !== 'shop') return;
+  if (networkRole === 'host' && !networkGuestReady) {
+    shopMessage = '等待远程 P2 点击“补给完成”后即可出发。';
+    showOverlay('shop');
+    return;
+  }
+  networkGuestReady = false;
   level += 1;
   players.forEach((player) => {
     if (level % 2 === 0) player.dynamites = Math.min(5, player.dynamites + 1);
@@ -818,6 +1014,11 @@ function collectCaughtItem(player) {
   updateUI();
 }
 
+function updateShopPurchases(dt) {
+  for (const purchase of shopPurchases) purchase.time += dt;
+  shopPurchases = shopPurchases.filter((purchase) => purchase.time < purchase.duration + 0.25);
+}
+
 function updateEffects(dt) {
   for (const effect of effects) {
     effect.life -= dt;
@@ -910,18 +1111,19 @@ function renderShopOffer(offer, player) {
   const disabled = offer.sold || atLimit || player.coins < offer.price;
   const buttonText = offer.sold ? '已购买' : atLimit ? '已备妥' : player.coins < offer.price ? `${money(offer.price)} · 余额不足` : `${money(offer.price)} · 购买`;
   return `<article class="shop-offer ${offer.sold ? 'sold' : ''}">
-    <div class="shop-item-icon" aria-hidden="true">${definition.icon}</div>
-    <div class="shop-item-copy"><h3>${definition.name}</h3><p>${offer.id === 'hourglass' ? `关卡中按 ${player.id === 1 ? 'Enter' : 'T'} 使用，立即增加 12 秒，库存上限 3。` : definition.description}</p></div>
-    <button class="shop-buy" data-shop-item="${offer.id}" type="button" ${disabled ? 'disabled' : ''}>${buttonText}</button>
+    <div class="shop-product-model"><canvas width="140" height="100" data-product-model="${offer.id}" aria-hidden="true"></canvas><span class="shop-price-tag">${money(offer.price)}</span></div>
+    <div class="shop-item-copy"><h3>${definition.name}</h3><p>${offer.id === 'hourglass' ? `关卡中按 ${player.id === 1 ? 'Enter' : 'T'} 使用，立即增加 12 秒，库存上限 3。` : definition.description}</p><button class="shop-buy" data-shop-item="${offer.id}" type="button" ${disabled ? 'disabled' : ''}>${buttonText}</button></div>
   </article>`;
 }
 
 function selectShopPlayer(index) {
   if (phase !== 'shop' || !players[index]) return;
+  if ((networkRole === 'guest' && index !== 1) || (networkRole === 'host' && index !== 0)) return;
   shopPlayerIndex = index;
   shopMessage = `正在查看 ${players[index].name} 的专属货架，购买不会影响另一位玩家。`;
   sound.play('click');
   showOverlay('shop');
+  $(`[data-shop-player="${index}"]`)?.focus({ preventScroll: true });
 }
 
 function riskMeter(value, max = 5) {
@@ -930,10 +1132,11 @@ function riskMeter(value, max = 5) {
 
 function renderSetupOptions() {
   if (setupStep === 0) {
-    const names = players.map((player) => `${player.name} · ${getCharacter(player.characterId).name}`).join(' ＋ ');
+    const names = networkHostEnabled ? `本机 P1 · ${getCharacter(players[0].characterId).name} ＋ 远程 P2 · ${getCharacter(players[1].characterId).name}` : players.map((player) => `${player.name} · ${getCharacter(player.characterId).name}`).join(' ＋ ');
     return `<div class="option-heading"><span>STEP 01 · EXPEDITION TEAM</span><h3>组建你的矿工小队</h3><p>人数会立即出现在出征场景中。</p></div><div class="visual-choice-list">
-      <button class="visual-choice ${playerCount === 1 ? 'selected' : ''}" data-mode="1" type="button"><span class="choice-icon">⛏️</span><span class="choice-copy"><b>单人勘探队</b><small>1 名矿工 · 独立掌握节奏</small><em>独自决策 / 完整资源</em></span><span class="choice-check">✓</span></button>
-      <button class="visual-choice ${playerCount === 2 ? 'selected' : ''}" data-mode="2" type="button"><span class="choice-icon">👥</span><span class="choice-copy"><b>双人协作队</b><small>2 名矿工 · 双钩同时作业</small><em>共享目标 / 独立经济</em></span><span class="choice-check">✓</span></button></div>
+      <button class="visual-choice ${playerCount === 1 && !networkHostEnabled ? 'selected' : ''}" data-mode="1" type="button"><span class="choice-icon">⛏️</span><span class="choice-copy"><b>单人勘探队</b><small>1 名矿工 · 独立掌握节奏</small><em>独自决策 / 完整资源</em></span><span class="choice-check">✓</span></button>
+      <button class="visual-choice ${playerCount === 2 && !networkHostEnabled ? 'selected' : ''}" data-mode="2" type="button"><span class="choice-icon">👥</span><span class="choice-copy"><b>同屏双人协作队</b><small>2 名矿工 · 双钩同时作业</small><em>共享目标 / 独立经济</em></span><span class="choice-check">✓</span></button>
+      <button class="visual-choice ${networkHostEnabled ? 'selected' : ''}" data-network-host="1" type="button"><span class="choice-icon">🌐</span><span class="choice-copy"><b>局域网联机队</b><small>本机 P1 · 另一台设备远程 P2</small><em>房间码 / 二维码 · 主机权威同步</em></span><span class="choice-check">✓</span></button></div>
       <div class="selection-summary"><span>当前出场</span><b>${names}</b><small>团队首关目标 ${money(goal)} · ${getLevelTime(1, difficultyId)} 秒</small></div>`;
   }
   if (setupStep === 1) {
@@ -944,11 +1147,489 @@ function renderSetupOptions() {
     const stats = { joe: [3, 4, 3], rocky: [5, 2, 2], lily: [2, 5, 4], max: [4, 3, 3] };
     return `<div class="option-heading"><span>STEP 03 · MINER ROSTER</span><h3>选择出场矿工</h3><p>查看模型、特长和数值倾向。</p></div>${playerCount === 2 ? `<div class="setup-player-tabs">${players.map((player, index) => `<button class="${index === setupCharacterPlayer ? 'selected' : ''}" data-setup-player="${index}" type="button">${player.name} · ${getCharacter(player.characterId).name}</button>`).join('')}</div>` : ''}<div class="character-choice-grid">${Object.values(CHARACTERS).map((character) => `<button class="character-choice ${character.id === active.characterId ? 'selected' : ''}" data-character-choice="${character.id}" type="button" style="--character-color:${character.color}"><span class="character-avatar">${character.id === 'rocky' ? '💪' : character.id === 'lily' ? '💎' : character.id === 'max' ? '🧨' : '⛏️'}</span><b>${character.name}</b><small>${character.title}</small><span class="character-passive">${character.passive}</span><span class="stat-line">力量 ${riskMeter(stats[character.id][0])}</span><span class="stat-line">技巧 ${riskMeter(stats[character.id][1])}</span><span class="stat-line">幸运 ${riskMeter(stats[character.id][2])}</span></button>`).join('')}</div><div class="selection-summary"><span>${active.name} 当前角色</span><b>${getCharacter(active.characterId).name}</b><small>${getCharacter(active.characterId).description}</small></div>`;
   }
-  return `<div class="option-heading"><span>STEP 04 · MINE DIFFICULTY</span><h3>选择目标矿区</h3><p>难度会改变目标、时间、摆钩与障碍密度。</p></div><div class="difficulty-scene-list">${Object.values(DIFFICULTIES).map((entry) => `<button class="difficulty-scene ${entry.id} ${entry.id === difficultyId ? 'selected' : ''}" data-difficulty="${entry.id}" type="button"><span class="difficulty-landscape"><i>${entry.icon}</i></span><span class="difficulty-copy"><b>${entry.name}矿区 <small>${'★'.repeat(entry.stars)}${'☆'.repeat(3 - entry.stars)}</small></b><span>${entry.description}</span><em>${getLevelTime(1, entry.id)} 秒 · 基础目标 ${money(getLevelGoal(1, entry.id))}</em><span class="difficulty-bars">压力 ${riskMeter(entry.stars + 1)} 奖励 ${riskMeter(entry.stars + 1)}</span></span></button>`).join('')}</div><div class="selection-summary"><span>最终出征配置</span><b>${playerCount === 2 ? '双人' : '单人'} · ${mission.name} · ${difficulty.name}</b><small>实际首关目标 ${money(goal)} · ${getLevelTime(1, difficultyId)} 秒 · ${players.map((player) => getCharacter(player.characterId).name).join('＋')}</small></div>`;
+  return `<div class="option-heading"><span>STEP 04 · MINE DIFFICULTY</span><h3>选择目标矿区</h3><p>难度会改变目标、时间、摆钩与障碍密度。</p></div><div class="difficulty-scene-list">${Object.values(DIFFICULTIES).map((entry) => `<button class="difficulty-scene ${entry.id} ${entry.id === difficultyId ? 'selected' : ''}" data-difficulty="${entry.id}" type="button"><span class="difficulty-landscape"><i>${entry.icon}</i></span><span class="difficulty-copy"><b>${entry.name}矿区 <small>${'★'.repeat(entry.stars)}${'☆'.repeat(3 - entry.stars)}</small></b><span>${entry.description}</span><em>${getLevelTime(1, entry.id)} 秒 · 基础目标 ${money(getLevelGoal(1, entry.id))}</em><span class="difficulty-bars">压力 ${riskMeter(entry.stars + 1)} 奖励 ${riskMeter(entry.stars + 1)}</span></span></button>`).join('')}</div><div class="selection-summary"><span>最终出征配置</span><b>${networkHostEnabled ? '局域网联机' : playerCount === 2 ? '同屏双人' : '单人'} · ${mission.name} · ${difficulty.name}</b><small>实际首关目标 ${money(goal)} · ${getLevelTime(1, difficultyId)} 秒 · ${players.map((player) => getCharacter(player.characterId).name).join('＋')}</small></div>`;
+}
+
+function networkSendInput(action, payload = {}) {
+  if (networkRole !== 'guest' || !networkSession?.connected) {
+    if (networkRole === 'guest') showToast(networkClosed ? networkError : '与主机连接尚未就绪，正在等待重连');
+    return false;
+  }
+  networkSession.sendInput(action, payload);
+  return true;
+}
+
+function createNetworkHandlers() {
+  return {
+    onWelcome(message) {
+      networkConnected = true;
+      networkError = '';
+      if (networkRecoveringHost) {
+        networkRoom = { code: message.code, joinUrl: message.joinUrl, qr: message.qr };
+        if (!message.hasSnapshot) {
+          networkRecoveringHost = false;
+          showNetworkLobby();
+        }
+      }
+      if (networkRole === 'guest' && phase === 'networkLobby') networkSendInput('character', { characterId: players[1].characterId });
+      if (message.reconnecting) showToast('已重新连接矿区');
+    },
+    onOpen() {
+      networkConnected = true;
+      if (phase === 'networkLobby') showNetworkLobby();
+    },
+    onGuestStatus(message) {
+      networkGuestConnected = message.status === 'joined';
+      if (phase === 'networkLobby') showNetworkLobby();
+      else if (phase === 'shop') showOverlay('shop');
+      if (networkRole === 'host') showToast(networkGuestConnected ? '远程 P2 已加入矿区' : '远程 P2 已断线，30 秒内可重连');
+      updateUI();
+    },
+    onHostStatus(message) {
+      networkConnected = message.status === 'joined';
+      showToast(networkConnected ? '主机已连接' : '主机已断线，正在等待重连');
+      updateUI();
+    },
+    onInput(message) {
+      handleNetworkInput(message);
+    },
+    onSnapshot(message) {
+      applyNetworkSnapshot(message);
+    },
+    onError(message) {
+      networkError = message?.message || '联机发生错误';
+      if (NETWORK_TERMINAL_ERRORS.has(message?.code)) {
+        networkClosed = true;
+        networkConnected = false;
+        if (networkRole === 'guest') phase = 'networkLobby';
+      }
+      if (phase === 'networkLobby') showNetworkLobby();
+      else showToast(networkError);
+      updateUI();
+    },
+    onRoomClosed(message) {
+      networkClosed = true;
+      networkConnected = false;
+      networkError = message?.reason === 'host-disconnected' ? '主机已离线，房间已关闭。你可以退出并返回本地游戏。' : '联机房间已关闭。你可以退出并返回本地游戏。';
+      if (networkRole === 'guest') {
+        phase = 'networkLobby';
+        showNetworkLobby();
+      } else {
+        showToast(networkError);
+      }
+      updateUI();
+    },
+    onDisconnect() {
+      networkConnected = false;
+      resetNetworkInterpolation();
+      if (networkClosed) {
+        updateUI();
+        return;
+      }
+      if (phase === 'networkLobby') showNetworkLobby();
+      else showToast('连接中断，正在尝试重连');
+      updateUI();
+    },
+    onReconnecting(info) {
+      if (!networkClosed && phase !== 'networkLobby') showToast(`正在第 ${info.attempt} 次重连…`);
+    },
+  };
+}
+
+function readActiveHostCode() {
+  try {
+    return sessionStorage.getItem(NETWORK_HOST_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function readHostConfig() {
+  try {
+    return JSON.parse(sessionStorage.getItem(NETWORK_HOST_CONFIG_KEY) || 'null');
+  } catch {
+    return null;
+  }
+}
+
+function writeHostConfig() {
+  try {
+    sessionStorage.setItem(NETWORK_HOST_CONFIG_KEY, JSON.stringify({
+      difficultyId,
+      missionId,
+      characterIds: players.map((player) => player.characterId),
+    }));
+  } catch { /* Lobby recovery is optional when storage is unavailable. */ }
+}
+
+async function recoverNetworkHost(code) {
+  const savedConfig = readHostConfig();
+  closeNetworkSession(false);
+  networkRole = 'host';
+  networkHostEnabled = true;
+  playerCount = 2;
+  players = createPlayers(2);
+  if (savedConfig) {
+    difficultyId = getDifficulty(savedConfig.difficultyId).id;
+    difficulty = getDifficulty(difficultyId);
+    missionId = getMission(savedConfig.missionId).id;
+    mission = getMission(missionId);
+    players.forEach((player, index) => {
+      const characterId = savedConfig.characterIds?.[index];
+      if (!CHARACTERS[characterId]) return;
+      player.characterId = characterId;
+      player.color = getCharacter(characterId).color;
+      player.dynamites = getInitialDynamites(characterId);
+    });
+  }
+  phase = 'networkLobby';
+  networkRecoveringHost = true;
+  setupLevel();
+  networkError = '';
+  networkSession = new LanSession('host', createNetworkHandlers());
+  showNetworkLobby();
+  try {
+    await networkSession.resume(code);
+    try { sessionStorage.setItem(NETWORK_HOST_KEY, code); } catch { /* Recovery can continue without storage. */ }
+    writeHostConfig();
+    networkConnected = true;
+  } catch (error) {
+    networkRecoveringHost = false;
+    closeNetworkSession();
+    networkRole = null;
+    networkHostEnabled = false;
+    newGame(false);
+    showToast('原联机房间已失效，请重新创建');
+  }
+}
+
+async function startNetworkHostRoom() {
+  closeNetworkSession();
+  networkRole = 'host';
+  networkHostEnabled = true;
+  phase = 'networkLobby';
+  networkError = '';
+  networkSession = new LanSession('host', createNetworkHandlers());
+  showNetworkLobby();
+  try {
+    networkRoom = await networkSession.createRoom();
+    try { sessionStorage.setItem(NETWORK_HOST_KEY, networkRoom.code); } catch { /* Session recovery is optional when storage is unavailable. */ }
+    writeHostConfig();
+    networkConnected = true;
+    showNetworkLobby();
+  } catch (error) {
+    networkError = error.message || '无法创建房间';
+    showNetworkLobby();
+  }
+}
+
+async function initializeNetworkGuest() {
+  closeNetworkSession(false);
+  networkRole = 'guest';
+  networkHostEnabled = false;
+  playerCount = 2;
+  players = createPlayers(2);
+  setupCharacterPlayer = 1;
+  phase = 'networkLobby';
+  networkError = '';
+  networkSession = new LanSession('guest', createNetworkHandlers());
+  showNetworkLobby();
+  try {
+    networkRoom = await networkSession.join(getRequestedRoomCode());
+    networkConnected = true;
+    showNetworkLobby();
+  } catch (error) {
+    networkError = error.message || '无法加入房间';
+    showNetworkLobby();
+  }
+}
+
+function showNetworkLobby() {
+  if (phase !== 'networkLobby') return;
+  const isHost = networkRole === 'host';
+  setText('#sceneEyebrow', isHost ? 'LAN ROOM · HOST AUTHORITY' : 'LAN ROOM · REMOTE P2');
+  setText('#sceneTitle', isHost ? '创建联机矿区' : '加入联机矿区');
+  setText('#sceneDescription', isHost ? '本机管理关卡、计分与商店，另一台设备控制 P2' : '主机同步矿区状态，你只需选择角色并控制 P2');
+  setText('#sceneBadge', networkError ? '连接异常' : networkConnected ? '已连接' : '等待连接');
+  if (isHost) {
+    const room = networkRoom;
+    $('#scenePanel').innerHTML = `${networkError ? `<div class="network-error">${networkError}</div>` : ''}${room ? `<div class="network-room-code"><span>房间码</span><strong>${room.code}</strong></div><div class="network-join-layout"><img class="network-qr" src="${room.qr}" alt="扫码加入房间 ${room.code}" /><div><b>同一网络下扫码或输入地址</b><p>手机、平板或电脑打开链接后加入 P2。</p><div class="network-link-row"><input id="networkJoinUrl" readonly value="${room.joinUrl}" aria-label="房间加入地址" /><button id="networkCopyLink" type="button">复制</button></div></div></div>` : '<div class="camp-resume-note">正在创建房间并生成二维码…</div>'}<div class="network-status ${networkGuestConnected ? 'online' : ''}"><i></i>${networkGuestConnected ? '远程 P2 已连接，可以出发' : '等待远程 P2 加入…'}</div><div class="camp-actions"><button class="primary-button" id="networkStartButton" type="button" ${networkGuestConnected && !networkRecoveringHost ? '' : 'disabled'}>开始联机出征 <span>→</span></button><button class="secondary-button" id="networkCancelButton" type="button">关闭房间并返回准备页</button></div><small class="overlay-shortcut">主机权威管理矿物认领、分数、库存、倒计时与关卡转换</small>`;
+  } else {
+    const character = getCharacter(players[1].characterId);
+    $('#scenePanel').innerHTML = `<div class="network-room-code"><span>加入房间</span><strong>${getRequestedRoomCode() || '------'}</strong></div><div class="network-status ${networkConnected ? 'online' : ''}"><i></i>${networkError || (networkConnected ? '主机已连接，等待主机出发' : '正在连接主机…')}</div><div class="option-heading"><span>REMOTE MINER</span><h3>选择你的 P2 矿工</h3><p>角色会同步给主机；开赛后由主机计算真实被动效果。</p></div><div class="network-character-grid">${Object.values(CHARACTERS).map((entry) => `<button class="character-choice ${entry.id === character.id ? 'selected' : ''}" data-guest-character="${entry.id}" type="button" style="--character-color:${entry.color}"><span class="character-avatar">${entry.id === 'rocky' ? '💪' : entry.id === 'lily' ? '💎' : entry.id === 'max' ? '🧨' : '⛏️'}</span><b>${entry.name}</b><small>${entry.passive}</small></button>`).join('')}</div><div class="camp-actions"><button class="secondary-button" id="guestRetryButton" type="button">重新连接</button><button class="secondary-button" id="guestLeaveButton" type="button">退出并返回本地游戏</button></div>`;
+  }
+  placeCanvasForScene();
+  $('#networkStartButton')?.addEventListener('click', () => {
+    if (!networkGuestConnected || networkRecoveringHost) return;
+    networkGuestReady = false;
+    startPlaying();
+    broadcastNetworkSnapshot();
+  });
+  $('#networkCancelButton')?.addEventListener('click', () => {
+    closeNetworkSession();
+    networkRole = null;
+    networkHostEnabled = false;
+    newGame(false);
+  });
+  $('#networkCopyLink')?.addEventListener('click', async () => {
+    const input = $('#networkJoinUrl');
+    try {
+      await navigator.clipboard.writeText(input.value);
+      showToast('房间地址已复制');
+    } catch {
+      input.focus();
+      input.select();
+      showToast('地址已选中，请手动复制');
+    }
+  });
+  document.querySelectorAll('[data-guest-character]').forEach((button) => button.addEventListener('click', () => {
+    selectCharacter(1, button.dataset.guestCharacter);
+    networkSendInput('character', { characterId: button.dataset.guestCharacter });
+  }));
+  $('#guestRetryButton')?.addEventListener('click', () => void initializeNetworkGuest());
+  $('#guestLeaveButton')?.addEventListener('click', () => {
+    closeNetworkSession(false);
+    networkRole = null;
+    window.history.replaceState({}, '', window.location.pathname);
+    newGame(false);
+  });
+}
+
+function handleNetworkInput(message) {
+  if (networkRole !== 'host' || !message || !Number.isSafeInteger(message.sequence) || message.sequence <= networkLastInputSequence) return;
+  networkLastInputSequence = message.sequence;
+  const remotePlayer = players[1];
+  if (!remotePlayer) return;
+  const { action, payload = {} } = message;
+  if (action === 'character' && phase === 'networkLobby' && Object.prototype.hasOwnProperty.call(CHARACTERS, payload.characterId)) {
+    selectCharacter(1, payload.characterId);
+  } else if (action === 'drop') dropHook(remotePlayer, true);
+  else if (action === 'dynamite') useDynamite(remotePlayer, true);
+  else if (action === 'hourglass') useHourglass(remotePlayer, true);
+  else if (action === 'emote') sendEmote(1, payload.type, true);
+  else if (action === 'pause') {
+    if (payload.paused === true && phase === 'playing') pauseGame(true);
+    else if (payload.paused === false && phase === 'paused' && !helpDialog.open && phaseBeforeHelp !== 'playing') resumeGame(true);
+  } else if (action === 'shop-buy') buyShopItemForPlayer(1, payload.offerId);
+  else if (action === 'shop-ready' && phase === 'shop') {
+    networkGuestReady = true;
+    shopMessage = '远程 P2 已补给完成，可以前往下一关。';
+    showOverlay('shop');
+  } else if (action === 'retry' && phase === 'gameOver') newGame(true);
+}
+
+function closeNetworkSession(closeRoom = true) {
+  stopNetworkDriver();
+  resetNetworkInterpolation();
+  networkRecoveringHost = false;
+  networkClosed = false;
+  try {
+    sessionStorage.removeItem(NETWORK_HOST_KEY);
+    sessionStorage.removeItem(NETWORK_HOST_CONFIG_KEY);
+  } catch { /* Storage may be unavailable. */ }
+  const session = networkSession;
+  networkSession = null;
+  try { session?.close(closeRoom); } catch { /* The socket may already be closed. */ }
+  networkRoom = null;
+  networkConnected = false;
+  networkGuestConnected = false;
+  networkGuestReady = false;
+  networkLastInputSequence = -1;
+  networkLastBroadcast = 0;
+}
+
+function resetNetworkInterpolation() {
+  networkVisualPrevious = null;
+  networkVisualTarget = null;
+  networkVisualStartedAt = 0;
+  networkVisualSnapshotAt = 0;
+  networkVisualDuration = SNAPSHOT_INTERVAL_MS;
+  delete canvas.dataset.networkInterpolation;
+}
+
+function updateNetworkInterpolation(timestamp) {
+  if (networkRole !== 'guest' || phase !== 'playing' || !networkVisualPrevious || !networkVisualTarget) return;
+  const progress = Math.min(1, Math.max(0, (timestamp - networkVisualStartedAt) / networkVisualDuration));
+  const visualFrame = interpolateVisualFrame(networkVisualPrevious, networkVisualTarget, progress);
+  timeLeft = applyInterpolatedVisualFrame(visualFrame, items, players);
+  canvas.dataset.networkInterpolation = progress.toFixed(3);
+  canvas.dataset.p2HookAngle = String(players[1]?.hook.angle ?? '');
+  canvas.dataset.p2HookLength = String(players[1]?.hook.length ?? '');
+}
+
+function createNetworkSnapshot() {
+  return {
+    phase,
+    level,
+    playerCount,
+    missionId,
+    difficultyId,
+    themeId: theme.id,
+    goal,
+    timeLeft,
+    timeUp,
+    levelStartScore,
+    highScore,
+    cartBounce,
+    visualClock,
+    networkGuestReady,
+    items: items.map((item) => ({
+      id: item.id, type: item.type, kind: item.kind, value: item.value, radius: item.radius, pullSpeed: item.pullSpeed,
+      x: item.x, y: item.y, rotation: item.rotation, seed: item.seed, state: item.state, caughtBy: item.caughtBy,
+      minX: item.minX, maxX: item.maxX, vx: item.vx,
+    })),
+    players: players.map((player) => ({
+      id: player.id,
+      characterId: player.characterId,
+      score: player.score,
+      coins: player.coins,
+      dynamites: player.dynamites,
+      hourglasses: player.hourglasses,
+      pendingBuffs: { ...player.pendingBuffs },
+      activeBuffs: { ...player.activeBuffs },
+      visual: { ...player.visual },
+      hook: {
+        mode: player.hook.mode, angle: player.hook.angle, direction: player.hook.direction, length: player.hook.length,
+        caughtId: player.hook.caught?.id || null, hadCatch: player.hook.hadCatch, justReturned: player.hook.justReturned,
+      },
+    })),
+    shopStockByPlayer: shopStockByPlayer.map((stock) => stock.map((offer) => ({ ...offer }))),
+    shopPlayerIndex,
+    shopMessage,
+    shopPurchases: shopPurchases.map((purchase) => ({ ...purchase })),
+    effects: effects.slice(0, 30).map((effect) => ({ ...effect })),
+    emotes: emotes.slice(0, 20).map((emote) => ({ ...emote })),
+  };
+}
+
+function broadcastNetworkSnapshot() {
+  if (networkRole !== 'host' || !networkSession?.connected || phase === 'networkLobby' || phase === 'ready') return;
+  networkSession.sendSnapshot(++networkRevision, createNetworkSnapshot());
+  canvas.dataset.hostRevision = String(networkRevision);
+}
+
+function getNetworkShopSignature() {
+  return JSON.stringify({
+    shopStockByPlayer,
+    shopMessage,
+    networkGuestReady,
+    players: players.map((player) => ({ coins: player.coins, dynamites: player.dynamites, hourglasses: player.hourglasses, pendingBuffs: player.pendingBuffs })),
+  });
+}
+
+function applyNetworkSnapshot(message) {
+  if ((networkRole !== 'guest' && !networkRecoveringHost) || !message?.state || !Number.isSafeInteger(message.revision) || message.revision <= networkAppliedRevision) return;
+  const state = message.state;
+  const recoveringHost = networkRecoveringHost;
+  if (!['playing', 'paused', 'shop', 'gameOver'].includes(state.phase) || !Array.isArray(state.players) || !Array.isArray(state.items)) return;
+  networkAppliedRevision = message.revision;
+  networkRevision = Math.max(networkRevision, message.revision);
+  canvas.dataset.networkRevision = String(networkAppliedRevision);
+  networkConnected = true;
+  const previousPhase = phase;
+  const previousLevel = level;
+  const previousShopSignature = getNetworkShopSignature();
+  const displayedFrame = networkRole === 'guest' && !recoveringHost ? captureVisualFrame(items, players, timeLeft) : null;
+  const canInterpolate = Boolean(displayedFrame && networkVisualTarget && previousPhase === 'playing' && state.phase === 'playing' && previousLevel === state.level);
+  const snapshotReceivedAt = performance.now();
+  level = state.level;
+  playerCount = 2;
+  missionId = state.missionId;
+  mission = getMission(missionId);
+  difficultyId = state.difficultyId;
+  difficulty = getDifficulty(difficultyId);
+  theme = LEVEL_THEMES.find((entry) => entry.id === state.themeId) || LEVEL_THEMES[(level - 1) % LEVEL_THEMES.length];
+  goal = state.goal;
+  timeLeft = state.timeLeft;
+  timeUp = state.timeUp;
+  levelStartScore = state.levelStartScore;
+  highScore = state.highScore;
+  cartBounce = state.cartBounce || 0;
+  visualClock = state.visualClock || 0;
+  networkGuestReady = Boolean(state.networkGuestReady);
+  items = state.items.map((item) => ({
+    ...item,
+    shape: makeShape(item.seed, item.kind === 'rock' || item.kind === 'bone' ? 8 : 10),
+  }));
+  players = state.players.map((player, index) => ({
+    id: index,
+    name: index === 0 ? 'P1' : 'P2',
+    characterId: player.characterId,
+    color: getCharacter(player.characterId).color,
+    origin: HOOK_POSITIONS.double[index],
+    score: player.score,
+    coins: player.coins,
+    dynamites: player.dynamites,
+    hourglasses: player.hourglasses,
+    pendingBuffs: { ...player.pendingBuffs },
+    activeBuffs: { ...player.activeBuffs },
+    visual: { ...player.visual },
+    hook: { ...player.hook, caught: null },
+  }));
+  players.forEach((player, index) => {
+    const caughtId = state.players[index].hook.caughtId;
+    player.hook.caught = caughtId ? items.find((item) => item.id === caughtId) || null : null;
+  });
+  shopStockByPlayer = (state.shopStockByPlayer || []).map((stock) => stock.map((offer) => ({ ...offer })));
+  shopPlayerIndex = networkRole === 'guest' ? 1 : state.shopPlayerIndex;
+  shopMessage = state.shopMessage || '';
+  shopPurchases = (state.shopPurchases || []).map((purchase) => ({ ...purchase }));
+  effects = (state.effects || []).map((effect) => ({ ...effect }));
+  emotes = (state.emotes || []).map((emote) => ({ ...emote }));
+  particles = [];
+  goalAnnounced = teamScore() >= goal;
+  phase = state.phase;
+  if (networkRole === 'guest' && !recoveringHost && phase === 'playing') {
+    // Only these guest-side copies are smoothed. The host alone simulates and scores the game.
+    const targetFrame = captureVisualFrame(items, players, timeLeft);
+    networkVisualPrevious = canInterpolate ? displayedFrame : targetFrame;
+    networkVisualTarget = targetFrame;
+    networkVisualDuration = canInterpolate
+      ? getInterpolationDuration(networkVisualSnapshotAt, snapshotReceivedAt)
+      : SNAPSHOT_INTERVAL_MS;
+    networkVisualStartedAt = snapshotReceivedAt;
+    networkVisualSnapshotAt = snapshotReceivedAt;
+    updateNetworkInterpolation(snapshotReceivedAt);
+  } else {
+    resetNetworkInterpolation();
+  }
+  if (phase === 'playing') {
+    if (previousPhase !== 'playing') {
+      placeCanvasForPlay();
+      hideOverlay();
+    }
+  } else if (previousPhase !== phase || (phase === 'shop' && previousShopSignature !== getNetworkShopSignature())) {
+    showOverlay(phase);
+  }
+  lastTimestamp = performance.now();
+  updateUI();
+  if (recoveringHost) {
+    networkRecoveringHost = false;
+    startNetworkDriver();
+    showToast('主机房间已恢复，继续同步矿区');
+  }
+}
+
+function drawShopProductPreviews() {
+  const mainContext = ctx;
+  try {
+    document.querySelectorAll('[data-product-model]').forEach((preview) => {
+      ctx = preview.getContext('2d');
+      ctx.clearRect(0, 0, preview.width, preview.height);
+      ctx.imageSmoothingEnabled = true;
+      drawShopProduct(preview.dataset.productModel, 70, 48, 1.05);
+    });
+  } finally {
+    ctx = mainContext;
+  }
 }
 
 function showOverlay(type) {
   let content = '';
+  const focusAttributes = ['data-mode', 'data-network-host', 'data-mission', 'data-character-choice', 'data-difficulty', 'data-setup-step', 'data-setup-player'];
+  const activeOption = type === 'ready' && document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const focusAttribute = focusAttributes.find((attribute) => activeOption?.hasAttribute(attribute));
+  const readyFocusSelector = focusAttribute ? `[${focusAttribute}="${activeOption.getAttribute(focusAttribute)}"]` : null;
   if (type === 'ready') {
     const stepNames = ['组建队伍', '出征任务', '出场矿工', '目标矿区'];
     $('#setupStepper').innerHTML = stepNames.map((name, index) => `<button class="setup-step ${index === setupStep ? 'active' : ''} ${index < setupStep ? 'complete' : ''}" data-setup-step="${index}" type="button"><span>${index < setupStep ? '✓' : index + 1}</span><b>${name}</b></button>`).join('');
@@ -956,56 +1637,71 @@ function showOverlay(type) {
     $('#setupBackButton').disabled = setupStep === 0;
     $('#setupNextButton').hidden = setupStep === 3;
     $('#startGameButton').hidden = setupStep !== 3;
-    $('#startGameButton').innerHTML = `${playerCount === 2 ? '双人' : '单人'} · ${difficulty.name}难度出发 <span>→</span>`;
+    $('#startGameButton').innerHTML = networkHostEnabled ? `创建房间 · 等待远程 P2 <span>→</span>` : `${playerCount === 2 ? '双人' : '单人'} · ${difficulty.name}难度出发 <span>→</span>`;
     placeCanvasForSetup();
+    hideOverlay();
   } else if (type === 'paused') {
-    content = `
-      <div class="overlay-card">
-        <div class="overlay-emblem" aria-hidden="true">☕</div><span class="eyebrow">TAKE A BREATHER</span><h2>歇一会儿，矿工</h2>
-        <p>倒计时、金猪和双方钩爪都已暂停。准备好再回来。</p>
-        <button class="primary-button" id="resumeGameButton" type="button">继续淘金 <span>→</span></button><small class="overlay-shortcut">也可以按 P 键继续</small>
-      </div>`;
+    setText('#sceneEyebrow', 'CAMP LANTERN · TIME FROZEN');
+    setText('#sceneTitle', '营灯休息区');
+    setText('#sceneDescription', `第 ${level} 关 · ${mission.name} · 倒计时、金猪与双方钩爪均已冻结`);
+    setText('#sceneBadge', `剩余 ${Math.ceil(timeLeft)} 秒`);
+    const hookLabels = { swing: '摆钩待命', extending: '出钩途中', retract: '回收途中' };
+    content = `<div class="camp-resume-note">矿灯已经点亮。当前矿区会原样保留，回来后从同一帧继续，不会重新生成矿物。</div><div class="camp-player-list">${players.map((player) => `<article class="camp-player-card p${player.id + 1}"><header><b>${player.name} · ${getCharacter(player.characterId).name}</b><span>${money(player.score)} 成绩</span></header><div class="camp-state-grid"><span>钩爪状态<b>${hookLabels[player.hook.mode]}</b></span><span>可用金币<b>${money(player.coins)}</b></span><span>随身道具<b>🧨${player.dynamites} · ⏳${player.hourglasses}</b></span></div></article>`).join('')}</div><div class="camp-actions"><button class="primary-button" id="resumeGameButton" type="button">回到矿区，继续淘金 <span>→</span></button><button class="secondary-button" id="pauseSetupButton" type="button">结束本次出征，返回准备页</button><small class="overlay-shortcut">按 P / Esc 也可以继续</small></div>`;
   } else if (type === 'shop') {
     const shopper = players[shopPlayerIndex];
     const offers = shopStockByPlayer[shopPlayerIndex] || [];
     const pendingNames = SHOP_CATALOG.filter((entry) => entry.buff && shopper.pendingBuffs[entry.buff]).map((entry) => `${entry.icon} ${entry.name}`);
-    const playerTabs = playerCount === 2 ? `<div class="shop-player-tabs">${players.map((player, index) => `<button class="${index === shopPlayerIndex ? 'selected' : ''}" data-shop-player="${index}" type="button"><b>${player.name}</b><span>${money(player.coins)}</span></button>`).join('')}</div>` : '';
+    const playerTabs = playerCount === 2 && !networkRole ? `<div class="shop-player-tabs">${players.map((player, index) => `<button class="${index === shopPlayerIndex ? 'selected' : ''}" data-shop-player="${index}" type="button"><b>${player.name}</b><span>${money(player.coins)}</span></button>`).join('')}</div>` : '';
+    const nextAction = networkRole === 'guest'
+      ? `<button class="primary-button" id="networkReadyButton" type="button" ${networkGuestReady ? 'disabled' : ''}>${networkGuestReady ? '已通知主机，等待出发' : '补给完成，通知主机'} <span>→</span></button>`
+      : `<button class="primary-button" id="nextLevelButton" type="button" ${networkRole === 'host' && !networkGuestReady ? 'disabled' : ''}>${networkRole === 'host' && !networkGuestReady ? '等待 P2 补给完成' : `${playerCount === 2 ? '双方准备好' : '补给完成'}，前往第 ${level + 1} 关`} <span>→</span></button>`;
+    setText('#sceneEyebrow', 'SUPPLY CART · LEVEL CLEAR');
+    setText('#sceneTitle', '矿营补给车');
+    setText('#sceneDescription', `第 ${level} 关完成 · 团队本关收获 ${money(teamScore() - levelStartScore)} · 下一关目标 ${money(getMissionGoal(level + 1))}`);
+    setText('#sceneBadge', `${shopper.name} 货架 · ${money(shopper.coins)}`);
     content = `
-      <div class="shop-card">
-        <div class="shop-header"><div><span class="eyebrow">PROVISIONS & CURIOSITIES</span><h2>矿工商店 ${playerCount === 2 ? `· ${shopper.name}` : ''}</h2><p>第 ${level} 关完成 · ${playerCount === 2 ? '每位玩家拥有独立货架与背包' : '为下一座矿区置办装备'}</p></div><div class="shop-wallet"><span>${shopper.name} 可用金币</span><strong>${money(shopper.coins)}</strong></div></div>
-        ${playerTabs}
-        <div class="shop-progress"><span>团队本关收获 <b>+${money(teamScore() - levelStartScore)}</b></span><span>团队累计成绩 <b>${money(teamScore())}</b></span><span>下一关目标 <b>${money(getMissionGoal(level + 1))}</b></span></div>
-        <div class="shop-offers">${offers.map((offer) => renderShopOffer(offer, shopper)).join('')}</div>
-        <div class="shop-backpack"><span>${shopper.name} 背包：🧨 炸药 × ${shopper.dynamites}　⏳ 沙漏 × ${shopper.hourglasses}</span><span>下一关增益：${pendingNames.length ? pendingNames.join(' · ') : '暂无，可直接出发'}</span></div>
-        <p class="shop-message" role="status">${shopMessage}</p>
-        <button class="primary-button" id="nextLevelButton" type="button">双方准备好，前往第 ${level + 1} 关 <span>→</span></button>
-        <small class="overlay-shortcut">每人三件随机商品 · 金币与售出状态独立 · 消费不影响团队成绩</small>
-      </div>`;
+      <div class="shop-header"><div><span class="eyebrow">PROVISIONS & CURIOSITIES</span><h2>${shopper.name} 专属货架</h2><p>${playerCount === 2 ? '双方库存、金币与售出状态互不影响' : '为下一座矿区置办装备'}</p></div><div class="shop-wallet"><span>${shopper.name} 可用金币</span><strong>${money(shopper.coins)}</strong></div></div>
+      ${playerTabs}
+      <div class="shop-progress"><span>团队本关<b>+${money(teamScore() - levelStartScore)}</b></span><span>累计成绩<b>${money(teamScore())}</b></span><span>下关目标<b>${money(getMissionGoal(level + 1))}</b></span></div>
+      <div class="shop-offers">${offers.map((offer) => renderShopOffer(offer, shopper)).join('')}</div>
+      <div class="shop-backpack"><span>${shopper.name} 背包：🧨 炸药 × ${shopper.dynamites}　⏳ 沙漏 × ${shopper.hourglasses}</span><span>下一关增益：${pendingNames.length ? pendingNames.join(' · ') : '暂无，可直接出发'}</span></div>
+      <p class="shop-message" role="status">${shopMessage}</p>
+      ${nextAction}
+      <small class="overlay-shortcut">也可直接点击左侧货架商品 · 消费不影响团队成绩</small>`;
   } else if (type === 'gameOver') {
     const total = teamScore();
-    content = `
-      <div class="overlay-card">
-        <div class="overlay-emblem" aria-hidden="true">🌙</div><span class="eyebrow">THE MINE IS CLOSED</span><h2>日落了，矿工</h2>
-        <p>${difficulty.name}难度团队目标 ${money(goal)}，还差 <b>${money(Math.max(0, goal - total))}</b>。${playerCount === 2 ? '两人分头瞄准高价值矿物，效率会更高！' : '优先抓高价值矿物，或用炸药节省时间吧！'}</p>
-        <div class="result-row"><div><span>本次团队成绩</span><strong>${money(total)}</strong></div><div><span>该模式纪录</span><strong>${money(highScore)}</strong></div></div>
-        ${playerCount === 2 ? `<p class="gameover-players">${players.map((player) => `${player.name} ${money(player.score)}`).join(' · ')}</p>` : ''}
-        <button class="primary-button" id="retryGameButton" type="button">再挖一次 <span>↻</span></button><br />
-        <button class="secondary-button" id="chooseDifficultyButton" type="button">重新选择模式与难度</button>
-      </div>`;
+    setText('#sceneEyebrow', 'SUNSET SHIFT · THE MINE IS CLOSED');
+    setText('#sceneTitle', '日落收工');
+    setText('#sceneDescription', `${difficulty.name}难度 · 团队目标 ${money(goal)} · 矿车正在卸货盘点`);
+    setText('#sceneBadge', `还差 ${money(Math.max(0, goal - total))}`);
+    content = `<div class="result-hero"><span>本次团队成绩</span><strong>${money(total)}</strong><small>该模式最高纪录 ${money(highScore)}</small></div><div class="result-player-list">${players.map((player) => `<div><span>${player.name} · ${getCharacter(player.characterId).name}</span><b>${money(player.score)}</b></div>`).join('')}</div><p class="result-tip">${playerCount === 2 ? '下次可以分头瞄准高价值矿物，减少等待与空钩。' : '优先抓钻石和大黄金，沉重岩石可用炸药快速放弃。'} 矿车会保留这次收获记录，重新出征将生成新的补给。</p><div class="camp-actions"><button class="primary-button" id="retryGameButton" type="button">同配置再挖一次 <span>↻</span></button>${networkRole === 'guest' ? '' : '<button class="secondary-button" id="chooseDifficultyButton" type="button">重新选择队伍、任务与难度</button>'}</div>`;
   }
-  if (type === 'ready') {
-    hideOverlay();
-  } else {
-    gameOverlay.innerHTML = content;
-    gameOverlay.classList.add('visible');
-    gameOverlay.classList.toggle('shop-mode', type === 'shop');
+  if (type !== 'ready') {
+    $('#scenePanel').innerHTML = content;
+    placeCanvasForScene();
+    if (type === 'shop') drawShopProductPreviews();
   }
+  const returnToSetup = () => {
+    closeNetworkSession();
+    networkRole = null;
+    networkHostEnabled = false;
+    if (getRequestedRoomCode()) window.history.replaceState({}, '', window.location.pathname);
+    newGame(false);
+    $('#setupNextButton').focus({ preventScroll: true });
+  };
   $('#resumeGameButton')?.addEventListener('click', resumeGame);
   $('#nextLevelButton')?.addEventListener('click', nextLevel);
-  $('#retryGameButton')?.addEventListener('click', () => newGame(true));
-  $('#chooseDifficultyButton')?.addEventListener('click', () => newGame(false));
+  $('#networkReadyButton')?.addEventListener('click', () => {
+    networkGuestReady = true;
+    networkSendInput('shop-ready');
+    showOverlay('shop');
+  });
+  $('#retryGameButton')?.addEventListener('click', retryGame);
+  $('#chooseDifficultyButton')?.addEventListener('click', returnToSetup);
+  $('#pauseSetupButton')?.addEventListener('click', returnToSetup);
   document.querySelectorAll('[data-difficulty]').forEach((button) => button.addEventListener('click', () => selectDifficulty(button.dataset.difficulty)));
-  document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => selectMode(Number(button.dataset.mode))));
+  document.querySelectorAll('[data-mode]').forEach((button) => button.addEventListener('click', () => selectLocalMode(Number(button.dataset.mode))));
+  document.querySelectorAll('[data-network-host]').forEach((button) => button.addEventListener('click', selectNetworkHostMode));
   document.querySelectorAll('[data-shop-item]').forEach((button) => button.addEventListener('click', () => buyShopItem(button.dataset.shopItem)));
   document.querySelectorAll('[data-shop-player]').forEach((button) => button.addEventListener('click', () => selectShopPlayer(Number(button.dataset.shopPlayer))));
   document.querySelectorAll('[data-character-player]').forEach((select) => select.addEventListener('change', () => selectCharacter(Number(select.dataset.characterPlayer), select.value)));
@@ -1013,11 +1709,14 @@ function showOverlay(type) {
   document.querySelectorAll('[data-mission]').forEach((button) => button.addEventListener('click', () => selectMission(button.dataset.mission)));
   document.querySelectorAll('[data-setup-player]').forEach((button) => button.addEventListener('click', () => selectSetupCharacterPlayer(Number(button.dataset.setupPlayer))));
   document.querySelectorAll('[data-character-choice]').forEach((button) => button.addEventListener('click', () => selectCharacter(setupCharacterPlayer, button.dataset.characterChoice)));
+  if (readyFocusSelector) $(readyFocusSelector)?.focus({ preventScroll: true });
 }
 
 function hideOverlay() {
   gameOverlay.classList.remove('visible', 'shop-mode');
   gameOverlay.innerHTML = '';
+  $('#sceneScreen').hidden = true;
+  $('#scenePanel').innerHTML = '';
 }
 
 function updateUI() {
@@ -1028,19 +1727,28 @@ function updateUI() {
   setText('#bestScore', money(highScore));
   setText('#level', level);
   setText('#regionName', `${mission.name} · ${difficulty.name}`);
-  setText('#mineSignText', phase === 'ready' ? '点击矿工换装 · 查看角色特色' : 'GOLD CREEK · 1896');
+  const signTexts = { ready: '点击矿工换装 · 查看角色特色', networkLobby: 'LAN ROOM · GOLD CREEK', shop: 'SUPPLY CART · GOLD CREEK', paused: 'CAMP LANTERN · TIME FROZEN', gameOver: 'SUNSET SHIFT · GOLD CREEK' };
+  setText('#mineSignText', signTexts[phase] || 'GOLD CREEK · 1896');
   setText('#time', Math.ceil(timeLeft));
   $('#goalProgress').style.width = `${Math.min(100, (total / goal) * 100)}%`;
   $('#timerBlock').classList.toggle('danger', timeLeft <= 10 && phase === 'playing');
   $('.game-card').classList.toggle('double-mode', playerCount === 2);
+  const sceneVisible = isCampSceneVisible(phase, phaseBeforeHelp);
+  const helpFreeze = phase === 'paused' && phaseBeforeHelp === 'playing';
+  $('#canvasWrap .mine-sign').hidden = sceneVisible;
   $('#setupScreen').hidden = phase !== 'ready';
-  $('#playShell').hidden = phase === 'ready';
-  $('#playControls').hidden = phase === 'ready';
-  $('#player2Controls').hidden = playerCount !== 2;
-  $('#p1Emotes').hidden = phase === 'ready';
-  $('#p2Emotes').hidden = phase === 'ready' || playerCount !== 2;
-  canvas.style.cursor = phase === 'ready' ? 'pointer' : 'crosshair';
-  document.querySelectorAll('[data-emote-player]').forEach((button) => { button.disabled = phase !== 'playing'; });
+  $('#sceneScreen').hidden = !sceneVisible;
+  $('#playShell').hidden = phase !== 'playing' && !helpFreeze;
+  $('#playControls').hidden = phase !== 'playing';
+  $('#player1Controls').hidden = networkRole === 'guest';
+  $('#player2Controls').hidden = playerCount !== 2 || networkRole === 'host';
+  $('#p1Emotes').hidden = phase !== 'playing' || networkRole === 'guest' || networkRole === 'host';
+  $('#p2Emotes').hidden = phase !== 'playing' || playerCount !== 2 || networkRole === 'host';
+  $('#buffDisplay').hidden = phase !== 'playing';
+  canvas.style.cursor = phase === 'ready' || phase === 'shop' ? 'pointer' : phase === 'playing' ? 'crosshair' : 'default';
+  canvas.setAttribute('aria-label', phase === 'shop' ? '矿营补给车。点击货架商品购买，也可使用右侧键盘按钮。' : phase === 'paused' ? '营灯休息区，矿区已冻结。按 P 继续。' : phase === 'gameOver' ? '日落收工，矿车卸货与团队成绩。' : '矿区。空格或点击画面放钩，X 使用炸药，T 使用时光沙漏。');
+  const networkInputAllowed = networkRole !== 'guest' || networkConnected;
+  document.querySelectorAll('[data-emote-player]').forEach((button) => { button.disabled = phase !== 'playing' || !networkInputAllowed; });
 
   players.forEach((player, index) => {
     const suffix = index === 0 ? '' : '2';
@@ -1048,19 +1756,21 @@ function updateUI() {
     setText(`#playerCoins${suffix}`, money(player.coins));
     setText(`#dynamiteCount${suffix}`, player.dynamites);
     setText(`#hourglassCount${suffix}`, player.hourglasses);
-    const canDrop = phase === 'playing' && hook.mode === 'swing' && !timeUp;
+    const canDrop = phase === 'playing' && networkInputAllowed && hook.mode === 'swing' && !timeUp;
     $(`#dropButton${suffix}`).disabled = !canDrop;
     const buttonText = timeUp ? '本关收工' : hook.mode === 'swing' ? '放下钩爪' : hook.mode === 'extending' ? '钩爪出动…' : '正在回收…';
     setText(`#dropButtonText${suffix}`, phase === 'paused' ? '游戏已暂停' : buttonText);
-    $(`#dynamiteButton${suffix}`).disabled = phase !== 'playing' || hook.mode !== 'retract' || !hook.caught || player.dynamites <= 0;
-    $(`#hourglassButton${suffix}`).disabled = phase !== 'playing' || player.hourglasses <= 0 || timeUp;
+    $(`#dynamiteButton${suffix}`).disabled = phase !== 'playing' || !networkInputAllowed || hook.mode !== 'retract' || !hook.caught || player.dynamites <= 0;
+    $(`#hourglassButton${suffix}`).disabled = phase !== 'playing' || !networkInputAllowed || player.hourglasses <= 0 || timeUp;
   });
 
   const activeBuffHtml = players.flatMap((player) => SHOP_CATALOG.filter((entry) => entry.buff && player.activeBuffs[entry.buff])
     .map((entry) => `<span title="${player.name}：${entry.description}">${playerCount === 2 ? `${player.name} ` : ''}${entry.icon} ${entry.name}</span>`)).join('');
   if ($('#buffDisplay').innerHTML !== activeBuffHtml) $('#buffDisplay').innerHTML = activeBuffHtml;
 
-  $('#pauseButton').disabled = !['playing', 'paused'].includes(phase);
+  canvas.dataset.p2Hook = players[1]?.hook.mode || '';
+  $('#pauseButton').disabled = !['playing', 'paused'].includes(phase) || !networkInputAllowed;
+  $('#restartButton').disabled = networkRole === 'guest';
   setText('#pauseText', phase === 'paused' ? '继续游戏' : '暂停游戏');
   setText('#pauseIcon', phase === 'paused' ? '▶' : 'Ⅱ');
   $('#soundOnIcon').hidden = !sound.enabled;
@@ -1077,7 +1787,7 @@ function toggleSound() {
 
 function openHelp() {
   sound.play('click');
-  if (phase === 'playing') {
+  if (phase === 'playing' && networkRole !== 'guest') {
     phaseBeforeHelp = 'playing';
     phase = 'paused';
   }
@@ -1982,13 +2692,215 @@ function drawSetupScene() {
   }
 }
 
+function drawCampPlaque(title, subtitle, accent = '#f0c35c') {
+  ctx.save();
+  ctx.fillStyle = 'rgba(38,47,39,.88)';
+  ctx.beginPath(); ctx.roundRect(245, 22, 510, 68, 15); ctx.fill();
+  ctx.strokeStyle = 'rgba(244,216,145,.35)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.textAlign = 'center'; ctx.fillStyle = accent; ctx.font = "900 26px 'Noto Sans SC', sans-serif"; ctx.fillText(title, 500, 52);
+  ctx.fillStyle = '#d9d4bc'; ctx.font = "600 11px 'Noto Sans SC', sans-serif"; ctx.fillText(subtitle, 500, 75);
+  ctx.restore();
+}
+
+function drawCampLantern(x, y, scale = 1, animated = true) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  const glow = animated && !reducedMotion ? 1 + Math.sin(visualClock * 5) * 0.08 : 1;
+  const gradient = ctx.createRadialGradient(0, 0, 3, 0, 0, 55 * glow);
+  gradient.addColorStop(0, 'rgba(255,220,125,.42)'); gradient.addColorStop(1, 'rgba(255,190,80,0)');
+  ctx.fillStyle = gradient; ctx.beginPath(); ctx.arc(0, 0, 55 * glow, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#40382c'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -20); ctx.quadraticCurveTo(0, -37, 13, -32); ctx.stroke();
+  ctx.fillStyle = '#3c4138'; ctx.beginPath(); ctx.roundRect(-13, -20, 26, 35, 5); ctx.fill();
+  ctx.fillStyle = '#f5c85d'; ctx.beginPath(); ctx.roundRect(-8, -14, 16, 23, 3); ctx.fill();
+  ctx.fillStyle = '#fff0a6'; ctx.beginPath(); ctx.ellipse(0, -3, 4, 9, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#33382f'; ctx.fillRect(-15, -22, 30, 5); ctx.fillRect(-15, 12, 30, 5);
+  ctx.restore();
+}
+
+function drawCampBackdrop(mode) {
+  const sunset = mode === 'gameOver';
+  const sky = ctx.createLinearGradient(0, 0, 0, 430);
+  sky.addColorStop(0, sunset ? '#5b526c' : '#e5b26c');
+  sky.addColorStop(0.58, sunset ? '#bf7258' : '#edc889');
+  sky.addColorStop(1, sunset ? '#e3a161' : '#d59b61');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, 1000, 440);
+  if (sunset) {
+    ctx.fillStyle = 'rgba(255,244,205,.55)';
+    for (let index = 0; index < 26; index += 1) {
+      const x = (index * 173) % 970 + 15; const y = (index * 47) % 145 + 15;
+      ctx.beginPath(); ctx.arc(x, y, index % 3 === 0 ? 1.6 : 1, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.fillStyle = sunset ? '#f2bd72' : '#f8df9c'; ctx.beginPath(); ctx.arc(830, sunset ? 170 : 118, sunset ? 45 : 37, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = sunset ? '#765744' : '#b78052';
+  pathFromPoints([{ x: 0, y: 330 }, { x: 120, y: 225 }, { x: 250, y: 325 }, { x: 405, y: 210 }, { x: 570, y: 330 }, { x: 760, y: 230 }, { x: 920, y: 320 }, { x: 1000, y: 260 }, { x: 1000, y: 440 }, { x: 0, y: 440 }]); ctx.fill();
+  ctx.fillStyle = sunset ? '#514537' : '#80603f';
+  pathFromPoints([{ x: 0, y: 380 }, { x: 155, y: 290 }, { x: 310, y: 375 }, { x: 480, y: 285 }, { x: 660, y: 380 }, { x: 835, y: 300 }, { x: 1000, y: 370 }, { x: 1000, y: 450 }, { x: 0, y: 450 }]); ctx.fill();
+  const ground = ctx.createLinearGradient(0, 390, 0, 620);
+  ground.addColorStop(0, sunset ? '#66503a' : '#8d6944'); ground.addColorStop(1, sunset ? '#2e3029' : '#43382a');
+  ctx.fillStyle = ground; ctx.fillRect(0, 390, 1000, 230);
+  ctx.fillStyle = 'rgba(244,215,147,.18)'; ctx.fillRect(0, 390, 1000, 5);
+  for (let x = 20; x < 1000; x += 67) {
+    ctx.fillStyle = 'rgba(34,35,27,.16)'; ctx.beginPath(); ctx.ellipse(x, 520 + (x % 4) * 15, 13, 3, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // A canvas tent and lanterns keep every camp phase in the same physical world.
+  ctx.fillStyle = '#66513a'; pathFromPoints([{ x: 35, y: 430 }, { x: 115, y: 300 }, { x: 195, y: 430 }]); ctx.fill();
+  ctx.fillStyle = '#947147'; pathFromPoints([{ x: 55, y: 430 }, { x: 115, y: 320 }, { x: 115, y: 430 }]); ctx.fill();
+  ctx.fillStyle = '#352f28'; pathFromPoints([{ x: 115, y: 430 }, { x: 145, y: 365 }, { x: 174, y: 430 }]); ctx.fill();
+  drawCampLantern(215, 410, 0.85, !sunset);
+  drawCampLantern(950, 425, 0.85, !sunset);
+}
+
+function drawShopProduct(id, x, y, scale = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  if (id === 'dynamite') {
+    ctx.rotate(-0.12); drawTnt({ radius: 27 });
+    ctx.strokeStyle = '#e5c997'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-18, 20); ctx.lineTo(18, 13); ctx.stroke();
+  } else if (id === 'hourglass') {
+    ctx.strokeStyle = '#6c5539'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-23, -32); ctx.lineTo(23, -32); ctx.moveTo(-23, 32); ctx.lineTo(23, 32); ctx.stroke();
+    ctx.strokeStyle = '#9ac1b5'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-17, -26); ctx.quadraticCurveTo(-15, -4, 0, 0); ctx.quadraticCurveTo(15, 4, 17, 26); ctx.moveTo(17, -26); ctx.quadraticCurveTo(15, -4, 0, 0); ctx.quadraticCurveTo(-15, 4, -17, 26); ctx.stroke();
+    ctx.fillStyle = '#e5b84d'; pathFromPoints([{ x: -12, y: -22 }, { x: 12, y: -22 }, { x: 0, y: -3 }]); ctx.fill();
+    pathFromPoints([{ x: 0, y: 5 }, { x: 13, y: 24 }, { x: -13, y: 24 }]); ctx.fill();
+    ctx.strokeStyle = '#6c5539'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-19, -29); ctx.lineTo(-19, 29); ctx.moveTo(19, -29); ctx.lineTo(19, 29); ctx.stroke();
+  } else if (id === 'strength') {
+    ctx.fillStyle = '#71945f'; ctx.beginPath(); ctx.roundRect(-21, -27, 42, 57, 10); ctx.fill();
+    ctx.fillStyle = '#d9e6bb'; ctx.beginPath(); ctx.roundRect(-17, -8, 34, 24, 5); ctx.fill();
+    ctx.fillStyle = '#4e683f'; ctx.font = "900 22px 'DM Sans', sans-serif"; ctx.textAlign = 'center'; ctx.fillText('S', 0, 12);
+    ctx.fillStyle = '#c5d2aa'; ctx.fillRect(-12, -35, 24, 10); ctx.fillStyle = '#5d714d'; ctx.fillRect(-14, -39, 28, 6);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-12, -20); ctx.lineTo(-12, 18); ctx.stroke();
+  } else if (id === 'clover') {
+    ctx.strokeStyle = '#467443'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 4); ctx.quadraticCurveTo(7, 24, 20, 32); ctx.stroke();
+    const leaves = [[-13, -10, -0.7], [13, -10, 0.7], [-11, 11, -2.3], [11, 11, 2.3]];
+    for (const [lx, ly, rotation] of leaves) {
+      ctx.save(); ctx.translate(lx, ly); ctx.rotate(rotation); ctx.fillStyle = '#6fa452';
+      ctx.beginPath(); ctx.moveTo(0, 7); ctx.bezierCurveTo(-18, -4, -10, -18, 0, -9); ctx.bezierCurveTo(10, -18, 18, -4, 0, 7); ctx.fill(); ctx.restore();
+    }
+    drawSparkle(25, -24, '#fff1a5', 6);
+  } else if (id === 'diamond') {
+    ctx.save(); ctx.translate(-16, 2); ctx.rotate(-0.16); ctx.fillStyle = '#f5e9cc'; ctx.beginPath(); ctx.roundRect(-24, -34, 43, 66, 4); ctx.fill();
+    ctx.strokeStyle = '#b38a4b'; ctx.lineWidth = 2; ctx.stroke(); ctx.beginPath(); ctx.moveTo(-16, -20); ctx.lineTo(10, -20); ctx.moveTo(-16, -12); ctx.lineTo(8, -12); ctx.moveTo(-16, 15); ctx.lineTo(6, 15); ctx.stroke(); ctx.restore();
+    ctx.translate(16, -2); drawDiamond({ radius: 25 });
+  } else if (id === 'rock') {
+    ctx.fillStyle = '#a84d3d'; ctx.beginPath(); ctx.roundRect(-35, -33, 39, 64, 4); ctx.fill();
+    ctx.fillStyle = '#f0dfb7'; ctx.fillRect(-30, -28, 28, 53); ctx.fillStyle = '#7b3d32'; ctx.font = "900 9px 'DM Sans', sans-serif"; ctx.textAlign = 'center'; ctx.fillText('ROCK', -16, -13);
+    ctx.strokeStyle = '#bd9c6b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-25, -5); ctx.lineTo(-8, -5); ctx.moveTo(-25, 0); ctx.lineTo(-8, 0); ctx.moveTo(-25, 5); ctx.lineTo(-8, 5); ctx.stroke();
+    ctx.translate(18, 8); drawRock({ radius: 23, shape: makeShape(72, 8) });
+  }
+  ctx.restore();
+}
+
+function drawSupplyCart() {
+  const offers = shopStockByPlayer[shopPlayerIndex] || [];
+  ctx.save();
+  ctx.fillStyle = '#4b3427'; ctx.fillRect(480, 236, 13, 294); ctx.fillRect(948, 236, 13, 294);
+  ctx.fillStyle = '#795035'; ctx.beginPath(); ctx.roundRect(465, 335, 510, 190, 8); ctx.fill();
+  for (let y = 356; y < 515; y += 36) { ctx.fillStyle = '#9b6b41'; ctx.fillRect(477, y, 486, 10); }
+  ctx.fillStyle = '#f2e1b4'; ctx.beginPath(); ctx.roundRect(452, 185, 530, 65, 10); ctx.fill();
+  const awningColors = ['#b85642', '#f0d9a4'];
+  for (let index = 0; index < 10; index += 1) { ctx.fillStyle = awningColors[index % 2]; ctx.fillRect(457 + index * 52, 190, 52, 47); }
+  ctx.fillStyle = '#67462e'; ctx.beginPath(); ctx.roundRect(570, 137, 300, 45, 8); ctx.fill();
+  ctx.fillStyle = '#f2d68b'; ctx.font = "900 17px 'DM Sans', sans-serif"; ctx.textAlign = 'center'; ctx.fillText('GOLD CREEK SUPPLY', 720, 165);
+  offers.forEach((offer, index) => {
+    const slot = SHOP_SCENE_SLOTS[index];
+    ctx.save(); if (offer.sold) ctx.globalAlpha = 0.25;
+    drawShopProduct(offer.id, slot.x, slot.y, 1.35);
+    ctx.restore();
+    ctx.fillStyle = offer.sold ? '#d3dfc4' : '#f2d488'; ctx.beginPath(); ctx.roundRect(slot.x - 45, slot.y + 55, 90, 25, 4); ctx.fill();
+    ctx.fillStyle = offer.sold ? '#55704f' : '#715023'; ctx.font = "800 11px 'Noto Sans SC', sans-serif"; ctx.textAlign = 'center'; ctx.fillText(offer.sold ? '已入包' : `$${offer.price} · 点击购买`, slot.x, slot.y + 72);
+  });
+  ctx.fillStyle = '#5b402e'; ctx.fillRect(480, 447, 480, 15);
+  ctx.fillStyle = '#30322c'; ctx.beginPath(); ctx.arc(535, 531, 25, 0, Math.PI * 2); ctx.arc(900, 531, 25, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#a08354'; ctx.beginPath(); ctx.arc(535, 531, 11, 0, Math.PI * 2); ctx.arc(900, 531, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#8b5e38'; ctx.beginPath(); ctx.roundRect(620, 430, 115, 45, 6); ctx.fill();
+  ctx.fillStyle = '#f0d7a2'; ctx.font = "800 10px 'Noto Sans SC', sans-serif"; ctx.fillText('包装台', 677, 457);
+  ctx.restore();
+}
+
+function drawPackage(x, y, scale = 1, alpha = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#b9854d'; ctx.beginPath(); ctx.roundRect(-24, -18, 48, 38, 4); ctx.fill();
+  ctx.strokeStyle = '#74502f'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#e4c485'; ctx.fillRect(-4, -18, 8, 38);
+  ctx.fillStyle = '#f4e4b8'; ctx.beginPath(); ctx.roundRect(-14, -7, 28, 13, 2); ctx.fill();
+  ctx.fillStyle = '#6a5638'; ctx.font = "900 9px 'Noto Sans SC', sans-serif"; ctx.textAlign = 'center'; ctx.fillText('入包', 0, 3);
+  ctx.restore();
+}
+
+function drawShopPurchases() {
+  for (const purchase of getVisibleShopPurchases(shopPurchases, shopPlayerIndex)) {
+    const progress = Math.min(1, purchase.time / purchase.duration);
+    const motion = getPurchaseMotion(progress, purchase.slotIndex, purchase.playerIndex);
+    if (motion.stage === 'pack') drawPackage(motion.x, motion.y, motion.scale, motion.alpha);
+    else if (motion.stage === 'done') drawSparkle(motion.x, motion.y - 20, '#fff0a5', 14);
+    else {
+      ctx.save(); ctx.translate(motion.x, motion.y); ctx.rotate(motion.rotation); ctx.globalAlpha = motion.alpha;
+      drawShopProduct(purchase.offerId, 0, 0, motion.scale);
+      ctx.restore();
+    }
+  }
+}
+
+function drawUnloadingCart() {
+  ctx.save(); ctx.translate(715, 445); ctx.rotate(reducedMotion ? -0.08 : -0.08 - Math.sin(visualClock * 1.8) * 0.025);
+  ctx.fillStyle = '#514333'; pathFromPoints([{ x: -105, y: -65 }, { x: 100, y: -65 }, { x: 73, y: 35 }, { x: -75, y: 35 }]); ctx.fill();
+  ctx.strokeStyle = '#2d302a'; ctx.lineWidth = 5; ctx.stroke(); ctx.fillStyle = '#8a6a3d'; ctx.fillRect(-102, -62, 198, 12);
+  ctx.fillStyle = '#2d302a'; ctx.beginPath(); ctx.arc(-55, 52, 23, 0, Math.PI * 2); ctx.arc(55, 52, 23, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+  const spilled = [
+    { kind: 'gold', radius: 28, shape: makeShape(18, 10) }, { kind: 'diamond', radius: 22 },
+    { kind: 'gold', radius: 19, shape: makeShape(27, 10) }, { kind: 'rock', radius: 22, shape: makeShape(33, 8) },
+  ];
+  const total = teamScore();
+  const spillCount = total <= 0 ? 0 : total >= 1000 ? 4 : total >= 500 ? 3 : total >= 100 ? 2 : 1;
+  spilled.slice(0, spillCount).forEach((item, index) => drawSetupItem(item, 630 + index * 62, 510 + (index % 2) * 28, 1));
+  ctx.fillStyle = '#e4c787'; ctx.font = "800 12px 'Noto Sans SC', sans-serif"; ctx.textAlign = 'center';
+  ctx.fillText(total > 0 ? '今日收获已卸货入册' : '本次无矿物入账 · 空车登记', 720, 580);
+}
+
+function drawCampScene() {
+  drawCampBackdrop(phase);
+  if (phase === 'shop') {
+    drawSupplyCart();
+    players.forEach((player, index) => {
+      const x = index === 0 ? 190 : 335;
+      if (index === shopPlayerIndex) {
+        ctx.fillStyle = 'rgba(247,207,105,.18)'; ctx.beginPath(); ctx.ellipse(x, 501, 75, 18, 0, 0, Math.PI * 2); ctx.fill();
+      }
+      drawSetupPlayerAt(player, x, 505, 1.55);
+      ctx.fillStyle = '#f6e2aa'; ctx.font = "800 11px 'Noto Sans SC', sans-serif"; ctx.textAlign = 'center'; ctx.fillText(`${player.name} · ${money(player.coins)}`, x, 545);
+    });
+    drawShopPurchases();
+    drawCampPlaque('矿营补给车', `${players[shopPlayerIndex].name} 货架 · 拿起、包装、装入背包`);
+  } else {
+    players.forEach((player, index) => drawSetupPlayerAt(player, index === 0 ? 250 : 405, 505, 1.55));
+    drawUnloadingCart();
+    drawCampPlaque('日落收工', `团队成绩 ${money(teamScore())} · 目标 ${money(goal)}`, '#f0b879');
+  }
+  drawEffects();
+}
+
+function drawPauseCampDetails() {
+  ctx.save();
+  ctx.fillStyle = 'rgba(38,33,43,.13)'; ctx.fillRect(0, 0, 1000, 620);
+  drawCampLantern(62, 105, 0.8, false); drawCampLantern(938, 105, 0.8, false);
+  ctx.fillStyle = 'rgba(38,47,39,.88)'; ctx.beginPath(); ctx.roundRect(18, 18, 255, 56, 10); ctx.fill();
+  ctx.fillStyle = '#f0ce78'; ctx.font = "900 18px 'Noto Sans SC', sans-serif"; ctx.textAlign = 'left'; ctx.fillText('营灯休息区', 34, 43);
+  ctx.fillStyle = '#d5d8c8'; ctx.font = "600 10px 'Noto Sans SC', sans-serif"; ctx.fillText(`时间冻结 · 剩余 ${Math.ceil(timeLeft)} 秒 · 矿区原样保留`, 34, 62);
+  for (const player of players) {
+    ctx.fillStyle = '#d8c29b'; ctx.beginPath(); ctx.roundRect(player.origin.x + 54, 121, 15, 17, 3); ctx.fill();
+    ctx.strokeStyle = '#d8c29b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(player.origin.x + 71, 129, 6, -Math.PI / 2, Math.PI / 2); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function draw() {
   ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   ctx.clearRect(0, 0, WORLD.width, WORLD.height);
   ctx.save();
   if (shake > 0 && !reducedMotion && phase !== 'paused') ctx.translate((Math.random() - 0.5) * 9 * shake / 0.35, (Math.random() - 0.5) * 7 * shake / 0.35);
-  if (phase === 'ready') {
+  if (phase === 'ready' || phase === 'networkLobby') {
     drawSetupScene();
+  } else if (phase === 'shop' || phase === 'gameOver') {
+    drawCampScene();
   } else {
     drawBackground();
     drawItems();
@@ -1999,6 +2911,7 @@ function draw() {
     });
     drawEmotes();
     drawEffects();
+    if (phase === 'paused') drawPauseCampDetails();
   }
   ctx.restore();
 }
@@ -2006,9 +2919,24 @@ function draw() {
 function frame(timestamp) {
   const dt = Math.min(0.035, Math.max(0, (timestamp - lastTimestamp) / 1000));
   lastTimestamp = timestamp;
-  if (phase === 'playing') updateGame(dt);
-  else if (phase === 'shop' || phase === 'gameOver') updateEffects(dt);
-  if (phase !== 'paused') updateVisuals(dt);
+  if (networkRole === 'guest') {
+    updateNetworkInterpolation(timestamp);
+    if (phase === 'shop' || phase === 'gameOver') {
+      updateEffects(dt);
+      if (phase === 'shop') updateShopPurchases(dt);
+    }
+  } else if (networkRole !== 'host' || networkDriverFailed) {
+    if (phase === 'playing') updateGame(dt);
+    else if (phase === 'shop' || phase === 'gameOver') {
+      updateEffects(dt);
+      if (phase === 'shop') updateShopPurchases(dt);
+    }
+    if (phase !== 'paused') updateVisuals(dt);
+  }
+  if (networkRole === 'host' && networkDriverFailed && networkSession?.connected && timestamp - networkLastBroadcast >= 1000 / 15) {
+    broadcastNetworkSnapshot();
+    networkLastBroadcast = timestamp;
+  }
   const renderInterval = phase === 'playing' ? 0 : phase === 'paused' ? 200 : 1000 / 30;
   if (timestamp - lastRenderTimestamp >= renderInterval) {
     draw();
@@ -2018,7 +2946,7 @@ function frame(timestamp) {
   requestAnimationFrame(frame);
 }
 
-$('#startGameButton').addEventListener('click', startPlaying);
+$('#startGameButton').addEventListener('click', startSelectedGame);
 $('#setupBackButton').addEventListener('click', () => setSetupStep(setupStep - 1));
 $('#setupNextButton').addEventListener('click', () => setSetupStep(setupStep + 1));
 $('#dropButton').addEventListener('click', () => dropHook(players[0]));
@@ -2042,7 +2970,11 @@ $('#reduceMotion').addEventListener('change', (event) => {
   storeValue('gold-rush-reduced-motion', reducedMotion ? 1 : 0);
 });
 $('#restartButton').addEventListener('click', () => {
+  if (networkRole === 'guest') return;
   sound.play('click');
+  closeNetworkSession();
+  networkRole = null;
+  networkHostEnabled = false;
   newGame(false);
 });
 
@@ -2051,6 +2983,12 @@ canvas.addEventListener('pointerdown', (event) => {
   const rect = canvas.getBoundingClientRect();
   const logicalX = (event.clientX - rect.left) / rect.width * WORLD.width;
   const logicalY = (event.clientY - rect.top) / rect.height * WORLD.height;
+  if (phase === 'shop') {
+    const offerId = getShopOfferAtPoint(logicalX, logicalY, shopStockByPlayer[shopPlayerIndex]);
+    if (offerId) buyShopItem(offerId);
+    return;
+  }
+  if (phase === 'paused' || phase === 'gameOver') return;
   if (phase === 'ready') {
     if (setupStep === 2) {
       const positions = playerCount === 2 ? [350, 650] : [500];
@@ -2062,7 +3000,11 @@ canvas.addEventListener('pointerdown', (event) => {
     }
     return;
   }
-  if (playerCount === 2) {
+  if (networkRole === 'guest') {
+    dropHook(players[1]);
+  } else if (networkRole === 'host') {
+    dropHook(players[0]);
+  } else if (playerCount === 2) {
     dropHook(players[logicalX < WORLD.width / 2 ? 0 : 1]);
   } else {
     dropHook(players[0]);
@@ -2087,7 +3029,7 @@ helpDialog.addEventListener('click', (event) => {
 
 window.addEventListener('keydown', (event) => {
   if (['INPUT', 'TEXTAREA', 'SELECT'].includes(event.target.tagName)) return;
-  if (event.target.tagName === 'BUTTON' && (event.code === 'Space' || (event.code === 'Enter' && playerCount === 1))) return;
+  if (['BUTTON', 'A'].includes(event.target.tagName) && (event.code === 'Space' || event.code === 'Enter')) return;
   if (helpDialog.open) return;
   const gameplayKeys = ['Space', 'KeyS', 'ArrowDown', 'KeyX', 'ArrowUp', 'KeyT', 'Enter', 'Digit1', 'Digit2', 'Digit3', 'Digit7', 'Digit8', 'Digit9'];
   if (event.repeat && gameplayKeys.includes(event.code)) {
@@ -2128,7 +3070,7 @@ window.addEventListener('keydown', (event) => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && phase === 'playing') pauseGame();
+  if (document.hidden && phase === 'playing' && networkRole === null) pauseGame();
 });
 window.addEventListener('resize', syncCanvasResolution);
 
@@ -2136,7 +3078,22 @@ window.addEventListener('resize', syncCanvasResolution);
 $('#designLabLink').hidden = new URLSearchParams(window.location.search).get('design') !== '1';
 
 syncCanvasResolution();
-setupLevel();
-showOverlay('ready');
-updateUI();
+if (networkRole === 'guest') {
+  phase = 'networkLobby';
+  playerCount = 2;
+  players = createPlayers(2);
+  setupCharacterPlayer = 1;
+  showNetworkLobby();
+  updateUI();
+  void initializeNetworkGuest();
+} else {
+  const recoveryCode = readActiveHostCode();
+  if (recoveryCode) {
+    void recoverNetworkHost(recoveryCode);
+  } else {
+    setupLevel();
+    showOverlay('ready');
+    updateUI();
+  }
+}
 requestAnimationFrame(frame);

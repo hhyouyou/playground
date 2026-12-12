@@ -323,6 +323,82 @@ footer .design-lab-link:hover { color: #3f5d49; border-color: #91a08a; }
 .setup-nav-next { color: #fff; border-color: #425c49; background: #425c49; }
 .setup-nav-actions { display: flex; gap: 8px; }
 
+/* In-world camp pages share the same canvas instead of opening a fixed modal. */
+.camp-screen { background: #f8f2e7; }
+.camp-screen-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 84px; padding: 16px 22px; border-bottom: 1px solid #e0d4bf; background: #fffaf1; }
+.camp-screen-header h2 { margin: 3px 0; color: #334c3e; font-size: 23px; }
+.camp-screen-header p { margin: 0; color: #8d897a; font-size: 10px; }
+.camp-scene-badge { padding: 9px 13px; border: 1px solid #dbc492; border-radius: 8px; color: #8c682d; background: #f4e8c9; font-size: 10px; font-weight: 800; text-align: center; white-space: nowrap; }
+.camp-workspace { display: grid; grid-template-columns: minmax(0, 1.42fr) minmax(340px, .88fr); align-items: stretch; }
+.camp-stage { min-width: 0; display: flex; align-items: center; overflow: hidden; background: #4f3426; }
+.camp-stage .canvas-wrap { width: 100%; z-index: 0; }
+.camp-panel { min-width: 0; max-height: 620px; overflow-y: auto; padding: 17px; border-left: 1px solid #e0d4bf; background: #fffaf1; scrollbar-width: thin; scrollbar-color: #cbbb97 transparent; }
+.camp-panel .shop-header { align-items: flex-start; gap: 10px; }
+.camp-panel .shop-header h2 { margin-top: 3px; font-size: 20px; }
+.camp-panel .shop-header p { max-width: 180px; font-size: 8px; line-height: 1.5; }
+.camp-panel .shop-wallet { padding: 8px 10px; }
+.camp-panel .shop-wallet strong { font-size: 20px; }
+.camp-panel .shop-player-tabs { margin: 12px 0 10px; }
+.camp-panel .shop-player-tabs button { flex: 1; min-width: 0; padding: 7px 10px; }
+.camp-panel .shop-progress { gap: 5px; margin: 11px 0; }
+.camp-panel .shop-progress span { padding: 7px 4px; font-size: 7px; text-align: center; }
+.camp-panel .shop-progress b { display: block; margin: 3px 0 0; font-size: 9px; }
+.camp-panel .shop-offers { position: relative; display: grid; grid-template-columns: 1fr; gap: 8px; padding: 8px 0 12px; border-bottom: 7px solid #8a5c36; }
+.camp-panel .shop-offer { position: relative; display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid #d9c5a3; border-radius: 7px 7px 3px 3px; background: linear-gradient(105deg, #f8edda, #fffaf0); box-shadow: 0 5px 0 #b18654; }
+.camp-panel .shop-offer::after { content: ''; position: absolute; right: 4px; bottom: -7px; left: 4px; height: 3px; background: #6c472f; }
+.camp-panel .shop-offer.sold { opacity: .72; background: #eef0e5; }
+.camp-panel .shop-offer.sold::before { content: '已入包'; position: absolute; z-index: 2; top: 8px; left: 19px; padding: 3px 6px; border: 1px solid #6d8568; border-radius: 3px; color: #55704f; background: #eef4e6; font-size: 8px; font-weight: 900; transform: rotate(-8deg); }
+.shop-product-model { position: relative; width: 88px; height: 82px; display: grid; place-items: center; border: 1px solid #ddc9a6; border-radius: 7px; background: radial-gradient(circle at 50% 35%, #fff9e8, #e8d5b1); }
+.shop-product-model canvas { display: block; width: 88px; height: 66px; }
+.shop-price-tag { position: absolute; right: -5px; bottom: -3px; padding: 2px 5px; border: 1px solid #b78c48; border-radius: 3px; color: #725321; background: #f6d98c; box-shadow: 0 2px 0 #a87b3d; font-size: 8px; font-weight: 900; transform: rotate(-4deg); }
+.camp-panel .shop-item-copy h3 { margin: 0 0 3px; font-size: 11px; }
+.camp-panel .shop-item-copy p { min-height: 0; margin: 0 0 7px; font-size: 8px; line-height: 1.5; }
+.camp-panel .shop-buy { padding: 7px 5px; font-size: 9px; }
+.camp-panel .shop-backpack { position: relative; margin-top: 15px; padding: 10px 11px 10px 37px; border: 1px solid #c6ae81; border-radius: 8px 8px 13px 13px; color: #74634a; background: #eee1c4; font-size: 8px; }
+.camp-panel .shop-backpack::before { content: '🎒'; position: absolute; left: 10px; top: 12px; font-size: 20px; }
+.camp-panel .shop-message { min-height: 30px; margin: 9px 0; padding: 7px 9px; border-left: 3px solid #c59b4e; color: #8c6e38; background: #f7eedb; font-size: 8px; line-height: 1.55; }
+.camp-panel .primary-button { width: 100%; min-width: 0; padding: 12px 15px; font-size: 11px; }
+.camp-panel .overlay-shortcut { line-height: 1.6; text-align: center; }
+.camp-player-list { display: grid; gap: 9px; margin: 14px 0; }
+.camp-player-card { padding: 12px; border: 1px solid #dfd3bd; border-left: 4px solid #c39742; border-radius: 9px; background: #f6efe2; }
+.camp-player-card.p2 { border-left-color: #568da4; }
+.camp-player-card header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.camp-player-card header b { color: #435849; font-size: 12px; }
+.camp-player-card header span { color: #9c7a39; font-size: 9px; }
+.camp-state-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 9px; }
+.camp-state-grid span { color: #999080; font-size: 7px; }
+.camp-state-grid b { display: block; margin-top: 3px; color: #5d6959; font-size: 10px; }
+.camp-resume-note { margin: 12px 0; padding: 11px; border: 1px dashed #c8b183; border-radius: 8px; color: #8a734a; background: #f4e8cc; font-size: 9px; line-height: 1.75; }
+.camp-actions { display: grid; gap: 7px; margin-top: 14px; }
+.camp-actions .secondary-button { margin-top: 3px; }
+.result-hero { padding: 15px; border: 1px solid #dbc092; border-radius: 10px; background: linear-gradient(135deg, #f4e2b9, #f9f0dc); text-align: center; }
+.result-hero > span { color: #9c7d48; font-size: 9px; }
+.result-hero > strong { display: block; margin: 4px 0; color: #a97025; font-size: 31px; }
+.result-hero > small { color: #887b62; font-size: 8px; }
+.result-player-list { display: grid; gap: 7px; margin: 13px 0; }
+.result-player-list div { display: flex; align-items: center; justify-content: space-between; padding: 9px 11px; border-radius: 7px; color: #7d7d6e; background: #f2ecdf; font-size: 9px; }
+.result-player-list b { color: #a57128; }
+.result-tip { margin: 12px 0; color: #8d8675; font-size: 9px; line-height: 1.75; }
+
+.network-room-code { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; padding: 11px 14px; border: 1px solid #d9c498; border-radius: 9px; background: #f3e6c8; }
+.network-room-code span { color: #8d7954; font-size: 9px; }
+.network-room-code strong { color: #805a22; font-size: 26px; letter-spacing: 5px; font-variant-numeric: tabular-nums; }
+.network-join-layout { display: grid; grid-template-columns: 126px minmax(0, 1fr); align-items: center; gap: 13px; margin: 12px 0; }
+.network-qr { width: 126px; height: 126px; padding: 6px; border: 1px solid #d9c9aa; border-radius: 9px; background: #fff; }
+.network-join-layout b { color: #4c604f; font-size: 10px; }
+.network-join-layout p { color: #948b7a; font-size: 8px; line-height: 1.6; }
+.network-link-row { display: flex; gap: 5px; }
+.network-link-row input { min-width: 0; flex: 1; padding: 6px; border: 1px solid #d8ccb6; border-radius: 5px; color: #687366; background: #fffdf7; font-size: 7px; }
+.network-link-row button { padding: 6px 8px; border: 1px solid #d0c2a8; border-radius: 5px; color: #536752; background: #eee8d8; font-size: 8px; }
+.network-status { display: flex; align-items: center; gap: 7px; margin: 12px 0; padding: 9px 10px; border-radius: 7px; color: #8c7348; background: #f2e7cc; font-size: 9px; line-height: 1.5; }
+.network-status i { width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: #c59a45; }
+.network-status.online { color: #4f7052; background: #e4eddD; }
+.network-status.online i { background: #66935f; box-shadow: 0 0 0 3px rgba(102,147,95,.13); }
+.network-error { margin-bottom: 10px; padding: 9px 10px; border: 1px solid #dfb69d; border-radius: 7px; color: #98533d; background: #f7e2d2; font-size: 9px; line-height: 1.6; }
+.network-character-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.network-character-grid .character-choice small { min-height: 26px; line-height: 1.45; }
+#networkStartButton:disabled { opacity: .45; cursor: not-allowed; }
+
 @media (min-width: 1200px) and (min-height: 951px) {
   .page-shell { width: min(1120px, calc(100% - 64px)); }
 }
@@ -490,6 +566,8 @@ footer .design-lab-link:hover { color: #3f5d49; border-color: #91a08a; }
   .setup-screen-header { flex-direction: column; align-items: flex-start; gap: 12px; }
   .setup-workspace { grid-template-columns: 1fr; }
   .setup-options { max-height: none; border-top: 1px solid #e0d4bf; border-left: 0; }
+  .camp-workspace { grid-template-columns: 1fr; }
+  .camp-panel { max-height: none; border-top: 1px solid #e0d4bf; border-left: 0; }
 }
 
 @media (max-width: 640px) {
@@ -502,6 +580,14 @@ footer .design-lab-link:hover { color: #3f5d49; border-color: #91a08a; }
   .setup-navigation { padding: 11px 13px; }
   .setup-nav-back, .setup-nav-next { padding: 9px 11px; font-size: 10px; }
   .setup-navigation .primary-button { min-width: 0; padding: 10px 13px; font-size: 11px; }
+  .camp-screen-header { align-items: flex-start; flex-direction: column; gap: 8px; padding: 14px 13px; }
+  .camp-screen-header h2 { font-size: 20px; }
+  .camp-scene-badge { padding: 5px 8px; font-size: 8px; }
+  .camp-panel { padding: 12px; }
+  .camp-panel .shop-offers { gap: 10px; }
+  .camp-panel .shop-offer { grid-template-columns: 79px minmax(0, 1fr); gap: 8px; padding: 8px; }
+  .shop-product-model { width: 79px; height: 76px; }
+  .shop-product-model canvas { width: 79px; height: 61px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

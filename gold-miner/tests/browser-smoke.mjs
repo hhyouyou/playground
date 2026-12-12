@@ -73,6 +73,14 @@ async function waitFor(expression, timeout = 6500) {
   throw new Error(`等待条件超时：${expression}`);
 }
 
+async function pressKey(code) {
+  const keyCode = code === 'Space' ? 32 : 13;
+  const key = code === 'Space' ? ' ' : code;
+  await send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode });
+  if (code === 'Enter') await send('Input.dispatchKeyEvent', { type: 'char', key, code, text: '\r', windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode });
+  await send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: keyCode, nativeVirtualKeyCode: keyCode });
+}
+
 async function setupStep(step) {
   await evaluate(`document.querySelector('[data-setup-step="${step}"]').click()`);
   await wait(100);
@@ -101,8 +109,10 @@ await wait(80);
 assert.equal(await evaluate("document.querySelectorAll('.mission-choice').length"), 3);
 await evaluate("document.querySelector('[data-mission=gems]').click()");
 assert.equal(await evaluate("document.querySelector('#goal').textContent"), '$700');
-await evaluate("document.querySelector('[data-mission=gold]').click()");
+await evaluate("document.querySelector('[data-mission=gold]').focus()");
+await pressKey('Space');
 assert.equal(await evaluate("document.querySelector('#goal').textContent"), '$650');
+assert.equal(await evaluate("document.activeElement.dataset.mission"), 'gold', '任务重绘后应保留键盘焦点');
 await screenshot('gold-miner-setup-mission.png');
 
 await setupStep(2);
@@ -122,8 +132,10 @@ await evaluate("document.querySelector('[data-character-choice=joe]').click()");
 await setupStep(3);
 assert.equal(await evaluate("document.querySelectorAll('.difficulty-scene').length"), 3);
 assert.equal(await evaluate("document.querySelector('#startGameButton').hidden"), false);
-await evaluate("document.querySelector('[data-difficulty=hard]').click()");
+await evaluate("document.querySelector('[data-difficulty=hard]').focus()");
+await pressKey('Enter');
 assert.equal(await evaluate("document.querySelector('#goal').textContent"), '$800');
+assert.equal(await evaluate("document.activeElement.dataset.difficulty"), 'hard', '难度重绘后应保留键盘焦点');
 assert.equal(await evaluate("document.querySelector('#time').textContent"), '51');
 await evaluate("document.querySelector('[data-difficulty=easy]').click()");
 assert.equal(await evaluate("document.querySelector('#goal').textContent"), '$500');
@@ -157,8 +169,17 @@ assert.notEqual(scoreAfterHook, '$0', '多次瞄准放钩后应能抓到矿物�
 
 await evaluate("document.querySelector('#pauseButton').focus(); document.querySelector('#pauseButton').click()");
 assert.equal(await evaluate("document.querySelector('#resumeGameButton') !== null"), true);
+assert.equal(await evaluate("document.querySelector('#sceneScreen').hidden"), false, '暂停应进入营灯场景');
+assert.equal(await evaluate("document.querySelector('#playShell').hidden"), true);
+assert.equal(await evaluate("document.querySelector('#canvasWrap').parentElement.id"), 'sceneStage');
+assert.equal(await evaluate("document.querySelectorAll('.camp-player-card').length"), 1);
+const frozenTime = await evaluate("document.querySelector('#time').textContent");
+await wait(350);
+assert.equal(await evaluate("document.querySelector('#time').textContent"), frozenTime, '暂停时倒计时应冻结');
+await screenshot('gold-miner-camp-pause.png');
 await evaluate("document.querySelector('#pauseButton').dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyP', bubbles: true }))");
 assert.equal(await evaluate("document.querySelector('#gameOverlay').classList.contains('visible')"), false);
+assert.equal(await evaluate("document.querySelector('#canvasWrap').parentElement.id"), 'playShell', '继续后应回到原矿区');
 
 await evaluate("document.querySelector('#helpButton').click()");
 assert.equal(await evaluate("document.querySelector('#helpDialog').open"), true);
@@ -176,8 +197,10 @@ assert.notEqual(await evaluate("document.querySelector('#soundButton').getAttrib
 
 await evaluate("document.querySelector('#restartButton').click()");
 await wait(80);
-await evaluate("document.querySelector('[data-mode=\"2\"]').click()");
+await evaluate("document.querySelector('[data-mode=\"2\"]').focus()");
+await pressKey('Space');
 assert.ok(await evaluate("document.querySelector('[data-mode=\"2\"]').classList.contains('selected')"));
+assert.equal(await evaluate("document.activeElement.dataset.mode"), '2', '人数重绘后应保留键盘焦点');
 await screenshot('gold-miner-setup-double.png');
 await setupStep(2);
 await evaluate("document.querySelector('[data-setup-player=\"1\"]').click()");
@@ -191,6 +214,11 @@ await wait(100);
 assert.equal(await evaluate("document.querySelector('#player2Controls').hidden"), false);
 assert.equal(await evaluate("document.querySelector('#dropButton').disabled"), false);
 assert.equal(await evaluate("document.querySelector('#dropButton2').disabled"), false);
+await evaluate("document.querySelector('#pauseButton').click()");
+assert.equal(await evaluate("document.activeElement.id"), 'resumeGameButton');
+await pressKey('Enter');
+assert.equal(await evaluate("document.querySelector('#sceneScreen').hidden"), true, '双人模式下 Enter 必须能激活继续按钮');
+assert.equal(await evaluate("document.querySelector('#canvasWrap').parentElement.id"), 'playShell');
 await evaluate(`document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS', bubbles: true }));
 document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowDown', bubbles: true }));`);
 assert.equal(await evaluate("document.querySelector('#dropButton').disabled"), true, 'P1 应独立出钩');
@@ -210,11 +238,53 @@ assert.ok(await evaluate("parseFloat(document.querySelector('#goalProgress').sty
 await waitFor("document.querySelector('#nextLevelButton') !== null", 70000);
 assert.equal(await evaluate("document.querySelectorAll('.shop-player-tabs button').length"), 2, '双人商店应有双方独立货架');
 assert.equal(await evaluate("document.querySelectorAll('.shop-offer').length"), 3, '每位玩家应有三件随机商品');
+assert.equal(await evaluate("document.querySelector('#sceneScreen').hidden"), false);
+assert.equal(await evaluate("document.querySelector('#canvasWrap').parentElement.id"), 'sceneStage');
+assert.equal(await evaluate("document.querySelector('#gameOverlay').classList.contains('visible')"), false, '商店不得再使用遮罩弹窗');
+assert.equal(await evaluate("document.querySelectorAll('[data-product-model]').length"), 3);
+assert.ok(await evaluate("document.querySelector('[data-product-model]').toDataURL().length > 1500"), '商品必须有 Canvas 实体模型');
+const p2WalletBeforePurchases = await evaluate("document.querySelector('[data-shop-player=\"1\"] span').textContent");
+await evaluate(`(() => {
+  const button = [...document.querySelectorAll('.shop-buy')].find((entry) => !entry.disabled);
+  button.click();
+})()`);
+await wait(140);
+assert.equal(await evaluate("document.querySelectorAll('.shop-offer.sold').length"), 1);
+assert.ok(await evaluate("document.querySelector('.shop-message').textContent.includes('已购买')"));
+await screenshot('gold-miner-shop-purchase-animation.png');
+const canvasSlot = await evaluate(`(() => {
+  const cards = [...document.querySelectorAll('.shop-offer')];
+  return cards.findIndex((card) => !card.classList.contains('sold') && !card.querySelector('.shop-buy').disabled);
+})()`);
+assert.ok(canvasSlot >= 0, '应至少还有一件可购买商品用于 Canvas 交互测试');
+await evaluate(`(() => {
+  const slots = [{ x: 565, y: 300 }, { x: 735, y: 292 }, { x: 890, y: 300 }];
+  const slot = slots[${canvasSlot}];
+  const canvas = document.querySelector('#gameCanvas');
+  const rect = canvas.getBoundingClientRect();
+  canvas.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: rect.left + rect.width * slot.x / 1000, clientY: rect.top + rect.height * slot.y / 620 }));
+})()`);
+await wait(160);
+assert.equal(await evaluate("document.querySelectorAll('.shop-offer.sold').length"), 2, '点击 Canvas 货架也应完成购买');
+assert.equal(await evaluate("document.querySelector('[data-shop-player=\"1\"] span').textContent"), p2WalletBeforePurchases, 'P1 购买不得影响 P2 金币');
 await evaluate("document.querySelector('[data-shop-player=\"1\"]').click()");
 assert.ok(await evaluate("document.querySelector('.shop-header h2').textContent.includes('P2')"));
+assert.equal(await evaluate("document.querySelectorAll('.shop-offer.sold').length"), 0, '双方售出状态必须独立');
 await wait(400);
 await screenshot('gold-miner-double-shop.png');
-await evaluate("document.querySelector('#nextLevelButton').click()");
+await send('Emulation.setDeviceMetricsOverride', { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
+await evaluate('window.scrollTo(0, 0)');
+await wait(300);
+assert.equal(await evaluate('document.documentElement.scrollWidth <= window.innerWidth'), true, '手机商店不得横向溢出');
+assert.equal(await evaluate("document.querySelector('#scenePanel').style.height"), 'auto', '手机商店应使用正常文档流');
+await screenshot('gold-miner-mobile-shop.png');
+await evaluate("document.querySelector('#nextLevelButton').scrollIntoView({ block: 'center' })");
+await wait(80);
+assert.equal(await evaluate(`(() => { const rect = document.querySelector('#nextLevelButton').getBoundingClientRect(); return rect.top >= 0 && rect.bottom <= window.innerHeight; })()`), true, '手机端下一关按钮应可滚动到');
+await send('Emulation.setDeviceMetricsOverride', { width: 1120, height: 900, deviceScaleFactor: 1, mobile: false });
+await wait(250);
+await evaluate("document.querySelector('#nextLevelButton').focus()");
+await pressKey('Enter');
 await wait(150);
 assert.equal(await evaluate("document.querySelector('#level').textContent"), '2');
 assert.equal(await evaluate("document.querySelector('#player2Controls').hidden"), false);
@@ -291,15 +361,20 @@ const report = {
   visualSetupFourSteps: 'passed',
   missionsAffectGoals: 'passed',
   integratedSetupAndCanvasCharacter: 'passed',
+  nativeKeyboardFocusAndActivation: 'passed',
   difficultySelection: 'passed',
   dropAndCollect: 'passed',
   pauseAndResume: 'passed',
+  campPausePreservesMine: 'passed',
   helpDialog: 'passed',
   soundToggle: 'passed',
   characterSelectionAndPassives: 'passed',
   emotesAndReducedMotion: 'passed',
   doubleModeSimultaneousHooks: 'passed',
   doubleModeShopAndNextLevel: 'passed',
+  buttonAndCanvasPurchases: 'passed',
+  independentShopWalletsAndSoldStates: 'passed',
+  mobileCampNormalFlow: 'passed',
   mobileTabletLandscapeLayout: 'passed',
   javascriptExceptions: exceptions.length,
 };

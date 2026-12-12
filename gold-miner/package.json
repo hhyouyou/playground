@@ -7,11 +7,19 @@
     "dev": "vite --host 127.0.0.1",
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
+    "network": "node network-server.mjs",
     "test": "node --test --test-isolation=none tests/*.test.js",
-    "test:browser": "node tests/browser-smoke.mjs && node tests/design-browser.mjs",
-    "test:browser:design": "node tests/design-browser.mjs"
+    "test:network": "node tests/network-protocol.test.js && node tests/network-server.test.js && node tests/network-transport.test.js",
+    "test:browser": "node tests/browser-smoke.mjs && node tests/camp-browser.mjs && node tests/design-browser.mjs && node tests/network-browser.mjs",
+    "test:browser:design": "node tests/design-browser.mjs",
+    "test:browser:camp": "node tests/camp-browser.mjs",
+    "test:browser:network": "node tests/network-browser.mjs"
   },
   "devDependencies": {
     "vite": "^7.3.8"
+  },
+  "dependencies": {
+    "qrcode": "^1.5.4",
+    "ws": "^8.23.0"
   }
 }
