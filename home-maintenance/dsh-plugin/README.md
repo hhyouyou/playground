@@ -1,17 +1,41 @@
-# Home maintenance
+# 日常（Daily）
 
-A local-first household maintenance tool page for DeepSeek Harness.
+一个本地优先的 DSH 工具页面，把日程、待办、家务维护和自动化规则放到同一天里。
 
-## Usage
+## 使用
 
-Open **家庭维护 / Home maintenance** in the left sidebar. The page includes:
+在左侧选择 **日常 / Daily**。页面包含四个页签：
 
-- Four humidifier maintenance templates: filter cleaning, tank and body cleaning, pump descaling, and filter replacement.
-- One-click completion records and editable reminder intervals and last-completion dates.
-- Custom recurring cleaning or replacement tasks; custom tasks can be deleted, while the four built-in templates remain available.
-- Short-term undo after completion records.
-- A monthly calendar with completion records, persistent overdue tasks, upcoming maintenance, date details, and keyboard navigation.
+- **今日**：今日概览、时间轴、今日清单、迷你日历、接下来几天的安排，以及一句话排程。
+- **周**：7 天时间盒、待安排任务、每日负荷、改期，以及一次只移动一项任务的“自动平衡”。
+- **自动化**：手动模拟的传感器读数、`当 → 如果 → 则` 规则、最近触发记录。
+- **维护**：四个加湿器维护模板、完成记录、可翻月的维护日历、维护说明。
 
-All task data is stored in the current browser's local storage. Clearing site data removes the records. This version does not send data to a server, run background notifications, connect to smart-home platforms, or control devices.
+## 对话排程
 
-Disabling or removing the bundle removes the sidebar entry and page. Existing browser-local records are not deleted by disabling the bundle.
+在“今日”的排程框输入一句话，例如：
+
+- `明天 15:00 牙科复诊 1 小时`
+- `今晚 9 点 洗碗 20 分钟`
+- `下周一 交季度报告`
+- `Tonight 9pm wash dishes 20 minutes`
+
+解析结果会先变成可编辑的预览（标题、类型、日期、时间、时长），确认后才写入。支持中文的今天/明天/后天/下周几，以及英文的 today / tomorrow / tonight / weekday、`3pm`、`1 hour` 等简单写法。没有写日期时放在今天，没有写时间时按 09:00。
+
+## 数据与迁移
+
+- 数据保存在当前浏览器、当前 DSH 来源的 `localStorage`，键为 `@local/dsh-home-maintenance:v2`。
+- 首次打开会放入少量带“示例”标记的日程、待办、习惯和一条停用的自动化规则；页头可以一键清空。
+- 从 1.0.1 升级时，会读取旧的 `@local/dsh-home-maintenance:v1`，把加湿器完成日期和历史迁移到新的维护任务；旧数据不会被删除。
+- 清除网站数据会删除记录；不同浏览器或不同地址不共享数据。
+
+## 边界
+
+- 没有后台通知或系统级提醒；页面打开时才能看到到期、逾期和自动化触发。
+- 自动化页的传感器是手动模拟，不连接真实设备，也不执行设备控制。规则只会创建本应用内的任务，或写一条触发记录。
+- 没有账号、云同步、导入导出或 CalDAV/ICS 集成。
+- 日程目前是单次日程；维护任务支持“每 N 天”和“每周固定几天”两种周期。
+
+## 安装与移除
+
+该目录通过本地 `link:` 安装为 `@local/dsh-home-maintenance` 2.0.0。禁用或移除 bundle 会移除左侧入口和页面，但不会删除浏览器里的记录。

@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>日常 · 日程产品概念稿</title>
+  <style>
+    * { box-sizing: border-box; }
+    :root { font-family: Inter,"PingFang SC","Microsoft YaHei",system-ui,sans-serif; color:#193b34; --mint:#20836f; --mint-dark:#155f51; --mint-soft:#e4f4ee; --ink:#193b34; --muted:#7c8f88; --line:#e0ebe6; --paper:#fff; --coral:#db765e; --coral-soft:#fff0e9; --purple:#8170b5; --purple-soft:#f2eef9; --blue:#4b8cac; --blue-soft:#eaf5f9; --amber:#b98531; --amber-soft:#fff5df; }
+    body { margin:0; background:#f4f8f6; }
+    button { font:inherit; }
+    .icon { width:21px; height:21px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+    .preview-toolbar { position:sticky; top:0; z-index:20; min-height:72px; padding:12px 28px; display:flex; align-items:center; justify-content:space-between; gap:20px; background:rgba(255,255,255,.95); border-bottom:1px solid #e2eae6; }
+    .preview-brand { display:flex; align-items:center; gap:11px; white-space:nowrap; }
+    .preview-mark { width:35px; height:35px; display:grid; place-items:center; border-radius:12px; background:#193b34; color:#fff; }
+    .preview-brand strong { display:block; font-size:14px; }
+    .preview-brand small { display:block; color:#91a09a; font-size:10px; }
+    .preview-tabs { display:flex; gap:6px; padding:5px; border-radius:14px; background:#eff4f1; }
+    .preview-tab { padding:9px 16px; border:0; border-radius:10px; background:transparent; color:#71857d; cursor:pointer; font-size:13px; font-weight:650; white-space:nowrap; }
+    .preview-tab.active { background:#fff; color:#193b34; box-shadow:0 3px 10px rgba(44,77,66,.09); }
+    .preview-note { color:#94a29d; font-size:11px; white-space:nowrap; }
+    .scene { display:none; min-height:calc(100vh - 72px); }
+    .scene.active { display:block; }
+    .wrap { max-width:1220px; margin:0 auto; padding:27px 28px 38px; }
+    .scene-head { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:20px; }
+    .scene-brand { display:flex; align-items:center; gap:11px; }
+    .scene-logo { width:42px; height:42px; display:grid; place-items:center; border:1px solid var(--line); border-radius:14px; background:#fff; color:var(--mint); }
+    .scene-brand strong { display:block; font-size:17px; }
+    .scene-brand small { color:var(--muted); font-size:10px; }
+    .date-pill { padding:8px 13px; border:1px solid var(--line); border-radius:12px; background:#fff; color:var(--muted); font-size:11px; }
+    .hero { display:flex; align-items:center; justify-content:space-between; gap:24px; padding:25px 30px; border:1px solid rgba(208,228,220,.8); border-radius:25px; background:linear-gradient(120deg,#dff3eb,#f1f8f1 60%,#fff1d9); }
+    .hero-eyebrow { color:var(--mint); font-size:10px; font-weight:750; letter-spacing:.07em; }
+    .hero h1 { margin:7px 0 5px; font-size:29px; line-height:1.25; letter-spacing:-.04em; }
+    .hero p { margin:0; color:#678078; font-size:12px; }
+    .hero-actions { display:flex; gap:9px; margin-top:17px; }
+    .primary,.secondary,.small-button { border-radius:10px; cursor:pointer; font-size:11px; font-weight:700; }
+    .primary { padding:10px 14px; border:0; background:var(--mint); color:#fff; }
+    .secondary { padding:10px 14px; border:1px solid rgba(39,126,104,.16); background:rgba(255,255,255,.65); color:#397565; }
+    .hero-progress { display:flex; align-items:center; gap:13px; flex:none; }
+    .progress-ring { width:75px; height:75px; display:grid; place-items:center; border-radius:50%; background:conic-gradient(var(--mint) 0 67%,rgba(255,255,255,.6) 67%); position:relative; }
+    .progress-ring::after { content:""; position:absolute; inset:8px; border-radius:50%; background:#eff8f1; }
+    .progress-ring strong { position:relative; z-index:1; color:var(--mint-dark); font-size:19px; }
+    .hero-progress span { color:#6c8078; font-size:10px; line-height:1.6; }
+    .card { border:1px solid var(--line); border-radius:19px; background:#fff; box-shadow:0 7px 24px rgba(47,80,69,.04); }
+    .card-head { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px; border-bottom:1px solid #edf2ef; }
+    .card-head strong { font-size:13px; }
+    .card-head span { color:var(--muted); font-size:10px; }
+    .tag { display:inline-flex; align-items:center; padding:4px 7px; border-radius:7px; font-size:9px; font-weight:650; }
+    .tag.mint { background:var(--mint-soft); color:var(--mint); }
+    .tag.coral { background:var(--coral-soft); color:var(--coral); }
+    .tag.purple { background:var(--purple-soft); color:var(--purple); }
+    .tag.blue { background:var(--blue-soft); color:var(--blue); }
+    .demo { cursor:pointer; }
+    .toast { position:fixed; z-index:50; right:22px; bottom:22px; max-width:360px; padding:12px 16px; border-radius:12px; background:#193b34; color:#fff; font-size:12px; box-shadow:0 12px 30px rgba(24,59,52,.2); opacity:0; pointer-events:none; transform:translateY(8px); transition:.18s ease; }
+    .toast.show { opacity:1; transform:none; }
+
+    /* 今日日程 */
+    .scene-today { background:radial-gradient(circle at 4% 0%,#e4f4ee 0,transparent 26%),#f5f8f6; }
+    .today-layout { display:grid; grid-template-columns:minmax(0,1.45fr) 340px; gap:17px; margin-top:18px; }
+    .timeline-card { overflow:hidden; }
+    .all-day { display:flex; align-items:center; gap:9px; margin:14px 18px 5px; padding:9px 11px; border-radius:10px; background:#f0f7f4; color:#4b7165; font-size:10px; }
+    .all-day strong { color:#276f5e; }
+    .timeline { position:relative; margin:0 18px 16px; padding-left:61px; }
+    .time-row { height:44px; border-top:1px solid #edf2ef; position:relative; }
+    .time-row span { position:absolute; right:calc(100% + 12px); top:-7px; color:#9aa9a3; font-size:9px; }
+    .timeline-event { position:absolute; left:72px; right:5px; z-index:2; display:flex; align-items:center; gap:10px; min-height:38px; padding:8px 11px; border-radius:10px; border-left:3px solid; }
+    .timeline-event.mint { background:#e8f5f0; border-color:#55aa91; color:#2e7562; }
+    .timeline-event.purple { background:#f1edfa; border-color:#9b88c6; color:#6e5ba1; }
+    .timeline-event.coral { background:#fff0e9; border-color:#e79a83; color:#b85f48; }
+    .timeline-event.blue { background:#eaf5f9; border-color:#7db5cc; color:#3e7e9b; }
+    .timeline-event strong { display:block; font-size:11px; }
+    .timeline-event small { display:block; margin-top:2px; opacity:.75; font-size:9px; }
+    .timeline-event .icon { width:18px; height:18px; flex:none; }
+    .timeline-event .event-state { margin-left:auto; font-size:9px; white-space:nowrap; }
+    .today-side { display:grid; align-content:start; gap:14px; }
+    .assistant { padding:17px; background:linear-gradient(135deg,#e1f3ec,#f2f8f3); }
+    .assistant-title { display:flex; align-items:center; gap:8px; color:#276e5e; font-size:12px; font-weight:750; }
+    .assistant p { margin:10px 0 12px; color:#698179; font-size:10px; line-height:1.7; }
+    .assistant-input { display:flex; align-items:center; gap:7px; padding:10px 11px; border:1px solid rgba(64,138,116,.14); border-radius:10px; background:rgba(255,255,255,.8); color:#82958e; font-size:9px; }
+    .assistant-input .icon { width:14px; height:14px; }
+    .suggestion { margin-top:9px; color:#4c7a6c; font-size:9px; }
+    .task-list { padding:6px 17px 12px; }
+    .task-item { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #eff3f1; }
+    .task-item:last-child { border-bottom:0; }
+    .task-check { width:19px; height:19px; display:grid; place-items:center; flex:none; border:1.5px solid #bdcec7; border-radius:50%; background:#fff; color:#fff; }
+    .task-check.done { border-color:#6ab39e; background:#6ab39e; }
+    .task-item.done .task-copy { color:#9caaa5; text-decoration:line-through; }
+    .task-copy { flex:1; font-size:11px; }
+    .task-copy small { display:block; margin-top:2px; color:#9aa8a3; font-size:9px; text-decoration:none; }
+    .mini-calendar { padding:14px 17px 16px; }
+    .mini-month { display:flex; justify-content:space-between; margin-bottom:12px; font-size:11px; font-weight:700; }
+    .mini-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; text-align:center; }
+    .mini-grid span { display:grid; place-items:center; aspect-ratio:1; border-radius:7px; color:#71847d; font-size:8px; }
+    .mini-grid .week { color:#a3afaa; }
+    .mini-grid .muted { color:#d0d8d4; }
+    .mini-grid .has { background:#e8f4ef; color:#3c8873; font-weight:700; }
+    .mini-grid .today { background:var(--mint); color:#fff; }
+
+    /* 本周时间盒 */
+    .scene-week { background:radial-gradient(circle at 94% 0%,#eee9fa 0,transparent 28%),#f7f8f7; }
+    .week-hero { padding:23px 28px; background:linear-gradient(120deg,#e6f3ed,#f3f2fa 70%,#fff2df); }
+    .week-stats { display:flex; gap:8px; margin-top:14px; }
+    .week-stat { padding:7px 10px; border-radius:9px; background:rgba(255,255,255,.65); color:#6d7f78; font-size:9px; }
+    .week-stat strong { margin-right:3px; color:#315f52; font-size:13px; }
+    .week-layout { display:grid; grid-template-columns:235px minmax(0,1fr); gap:16px; margin-top:18px; }
+    .backlog { padding-bottom:13px; }
+    .backlog-list { padding:7px 13px; }
+    .backlog-item { margin:8px 0; padding:11px; border:1px solid #e6ece9; border-radius:11px; background:#fbfcfb; }
+    .backlog-item strong { display:block; font-size:10px; }
+    .backlog-item span { display:block; margin-top:4px; color:#8f9e98; font-size:9px; }
+    .backlog-item button { float:right; margin-top:-17px; border:0; background:transparent; color:var(--mint); cursor:pointer; font-size:16px; }
+    .load { margin:10px 13px 0; padding-top:12px; border-top:1px solid #edf2ef; }
+    .load-title { display:flex; justify-content:space-between; color:#7c8d86; font-size:9px; }
+    .load-bar { height:5px; margin:7px 0 10px; overflow:hidden; border-radius:99px; background:#edf1ef; }
+    .load-bar span { display:block; height:100%; border-radius:inherit; background:#78b5a2; }
+    .selected-detail { margin:12px 13px 0; padding:12px; border-radius:12px; background:#fff1eb; }
+    .selected-detail strong { display:block; color:#aa624e; font-size:11px; }
+    .selected-detail p { margin:6px 0 0; color:#9b7a6e; font-size:9px; line-height:1.7; }
+    .week-card { min-width:0; overflow:hidden; }
+    .week-toolbar { display:flex; align-items:center; justify-content:space-between; padding:14px 17px; }
+    .week-toolbar strong { font-size:13px; }
+    .view-switch { display:flex; gap:4px; padding:3px; border-radius:9px; background:#f0f4f2; }
+    .view-switch button { padding:5px 10px; border:0; border-radius:7px; background:transparent; color:#87958f; font-size:9px; }
+    .view-switch .active { background:#fff; color:#2c6f5e; box-shadow:0 2px 6px rgba(44,77,66,.08); }
+    .week-head { display:grid; grid-template-columns:58px repeat(7,minmax(0,1fr)); border-top:1px solid #e9efec; border-bottom:1px solid #e9efec; }
+    .week-day { padding:10px 5px; border-left:1px solid #edf1ef; text-align:center; }
+    .week-day strong { display:block; font-size:11px; }
+    .week-day span { color:#96a49e; font-size:8px; }
+    .week-day.today { background:#edf7f2; color:#26755f; }
+    .week-body { display:grid; grid-template-columns:58px repeat(7,minmax(0,1fr)); height:528px; }
+    .week-hours { background:repeating-linear-gradient(to bottom,transparent 0,transparent 43px,#edf2ef 43px,#edf2ef 44px); }
+    .week-hour { height:44px; padding:0 7px; transform:translateY(-5px); color:#a1ada8; font-size:8px; text-align:right; }
+    .week-column { position:relative; height:528px; border-left:1px solid #edf1ef; background:repeating-linear-gradient(to bottom,transparent 0,transparent 43px,#edf2ef 43px,#edf2ef 44px); }
+    .week-event { position:absolute; left:4px; right:4px; overflow:hidden; padding:6px 6px; border-radius:7px; border-left:2px solid; font-size:8px; line-height:1.35; }
+    .week-event strong { display:block; font-size:9px; }
+    .week-event.mint { background:#e6f4ee; border-color:#64ae97; color:#347763; }
+    .week-event.purple { background:#f0ecf8; border-color:#9d89c3; color:#6f5b9e; }
+    .week-event.coral { background:#fff0e9; border-color:#e3957d; color:#ad614b; }
+    .week-event.blue { background:#eaf4f8; border-color:#7fb2c8; color:#417c97; }
+    .week-event.amber { background:#fff4df; border-color:#d6a857; color:#946e2f; }
+    .week-event.selected { outline:2px solid #df8268; outline-offset:1px; }
+    .week-note { display:flex; align-items:center; gap:8px; margin:12px 16px 15px; padding:10px 12px; border-radius:10px; background:#f2f6f4; color:#7a8c85; font-size:9px; }
+
+    /* 智能自动化 */
+    .scene-auto { background:radial-gradient(circle at 95% 0%,#fff0d5 0,transparent 26%),#f5f8f6; }
+    .auto-hero { background:linear-gradient(120deg,#e1f3ec,#f0f7f1 58%,#fff0d7); }
+    .auto-layout { display:grid; grid-template-columns:minmax(0,1.35fr) 335px; gap:17px; margin-top:18px; }
+    .rule-main { padding:19px; }
+    .rule-title { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+    .rule-title h2 { margin:0; font-size:16px; }
+    .rule-title p { margin:4px 0 0; color:var(--muted); font-size:10px; }
+    .switch { width:38px; height:22px; padding:3px; border:0; border-radius:99px; background:#c7d4ce; cursor:pointer; }
+    .switch::after { content:""; display:block; width:16px; height:16px; border-radius:50%; background:#fff; transition:.15s ease; }
+    .switch.on { background:#50a88f; }
+    .switch.on::after { transform:translateX(16px); }
+    .rule-flow { display:grid; grid-template-columns:1fr 26px 1fr 26px 1fr; align-items:center; margin:22px 0 18px; }
+    .rule-block { min-height:133px; padding:15px; border:1px solid #e3ece7; border-radius:15px; background:#fafcfb; }
+    .rule-block .rule-icon { width:36px; height:36px; display:grid; place-items:center; margin-bottom:10px; border-radius:12px; background:#e7f4ee; color:#328069; }
+    .rule-block.if .rule-icon { background:#fff3df; color:#ac7e33; }
+    .rule-block.then .rule-icon { background:#efecf8; color:#7c65a7; }
+    .rule-block small { color:#95a49e; font-size:8px; font-weight:750; letter-spacing:.08em; }
+    .rule-block strong { display:block; margin-top:4px; font-size:11px; line-height:1.55; }
+    .rule-block p { margin:5px 0 0; color:#899a93; font-size:9px; line-height:1.55; }
+    .rule-arrow { color:#8db4a5; text-align:center; font-size:18px; }
+    .rule-footer { display:flex; align-items:center; justify-content:space-between; padding-top:13px; border-top:1px solid #edf2ef; color:#82938c; font-size:10px; }
+    .rule-footer button { border:0; background:transparent; color:var(--mint); cursor:pointer; font-size:10px; font-weight:700; }
+    .rule-pair { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:14px; }
+    .rule-mini { padding:16px; }
+    .rule-mini-top { display:flex; justify-content:space-between; align-items:center; }
+    .rule-mini-icon { width:35px; height:35px; display:grid; place-items:center; border-radius:12px; background:#eaf4f8; color:#47839e; }
+    .rule-mini:nth-child(2) .rule-mini-icon { background:#fff1e9; color:#c77356; }
+    .rule-mini h3 { margin:11px 0 4px; font-size:12px; }
+    .rule-mini p { margin:0; color:#889992; font-size:9px; line-height:1.6; }
+    .activity { padding-bottom:12px; }
+    .sensor-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:13px 15px; }
+    .sensor { padding:10px; border-radius:11px; background:#f3f7f5; }
+    .sensor strong { display:block; font-size:16px; }
+    .sensor span { color:#8b9b94; font-size:8px; }
+    .sensor.warn { background:#fff3e3; color:#a6752f; }
+    .activity-list { padding:0 16px; }
+    .activity-item { display:flex; gap:10px; padding:10px 0; border-top:1px solid #edf2ef; }
+    .activity-dot { width:8px; height:8px; margin-top:5px; flex:none; border-radius:50%; background:#6fb49f; }
+    .activity-dot.warn { background:#e3a44f; }
+    .activity-item strong { display:block; font-size:10px; }
+    .activity-item span { display:block; margin-top:2px; color:#91a09a; font-size:8px; }
+    .activity-item time { margin-left:auto; color:#a1ada8; font-size:8px; white-space:nowrap; }
+    .auto-log { margin-top:16px; overflow:hidden; }
+    .log-row { display:grid; grid-template-columns:75px 1.2fr 1.4fr 85px; align-items:center; gap:10px; padding:11px 17px; border-top:1px solid #edf2ef; font-size:10px; }
+    .log-row.head { border-top:0; background:#f7faf8; color:#91a09a; font-size:8px; }
+    .log-status { justify-self:start; padding:4px 7px; border-radius:7px; background:#e7f4ee; color:#3d836d; font-size:8px; }
+    .log-status.pending { background:#fff2df; color:#a4772f; }
+
+    @media(max-width:1000px) { .today-layout,.auto-layout { grid-template-columns:1fr; } .today-side { grid-template-columns:1fr 1fr; } .assistant { grid-column:1/-1; } .week-layout { grid-template-columns:190px minmax(0,1fr); } .week-event { padding:4px; } .week-event strong { font-size:8px; } .preview-note { display:none; } }
+    @media(max-width:720px) { .preview-toolbar { padding:10px 13px; flex-direction:column; align-items:stretch; gap:8px; } .preview-tabs { overflow-x:auto; } .preview-tab { flex:1; padding:8px; font-size:11px; } .wrap { padding:20px 13px 30px; } .scene-head { margin-bottom:14px; } .hero { padding:22px; } .hero h1 { font-size:24px; } .hero-progress { display:none; } .today-layout,.week-layout,.auto-layout { grid-template-columns:1fr; } .today-side { grid-template-columns:1fr; } .week-card { overflow-x:auto; } .week-head,.week-body { min-width:800px; } .rule-flow { grid-template-columns:1fr; gap:9px; } .rule-arrow { transform:rotate(90deg); } .rule-pair { grid-template-columns:1fr; } .log-row { grid-template-columns:60px 1fr 70px; } .log-row > :nth-child(3) { display:none; } }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+    <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3.2S5.5 10.1 5.5 14.8a6.5 6.5 0 0 0 13 0C18.5 10.1 12 3.2 12 3.2Z"/><path d="M9 15.3a3.2 3.2 0 0 0 3 3.1"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></symbol>
+    <symbol id="i-brief" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V4h8v3M3 12h18M10 12v2h4v-2"/></symbol>
+    <symbol id="i-medical" viewBox="0 0 24 24"><path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6V3Z"/></symbol>
+    <symbol id="i-plant" viewBox="0 0 24 24"><path d="M12 21v-9M12 15c-5 0-7-3-7-7 5 0 7 3 7 7ZM12 12c0-5 2-8 7-8 0 5-2 8-7 8Z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M20 15a3 3 0 0 1-3 3H9l-5 3v-6a3 3 0 0 1-1-2V6a3 3 0 0 1 3-3h11a3 3 0 0 1 3 3v9Z"/><path d="M8 9h8M8 13h5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4.2 4.2L19 6.8"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="m13 2-9 12h7l-1 8 9-12h-7l1-8Z"/></symbol>
+    <symbol id="i-sensor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9 9 0 0 0 0 13M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  </svg>
+
+  <nav class="preview-toolbar">
+    <div class="preview-brand"><div class="preview-mark"><svg class="icon"><use href="#i-calendar"/></svg></div><div><strong>日常 · 日程产品概念稿</strong><small>三个具体场景，展示项目可以怎样横向拓展</small></div></div>
+    <div class="preview-tabs"><button class="preview-tab active" data-scene="today">01 今日日程</button><button class="preview-tab" data-scene="week">02 本周时间盒</button><button class="preview-tab" data-scene="auto">03 智能自动化</button></div>
+    <div class="preview-note">全部使用演示数据 · 可点击切换</div>
+  </nav>
+
+  <!-- 今日日程 -->
+  <section class="scene scene-today active" data-panel="today">
+    <div class="wrap">
+      <header class="scene-head"><div class="scene-brand"><div class="scene-logo"><svg class="icon"><use href="#i-calendar"/></svg></div><div><strong>日常</strong><small>个人日程与生活维护</small></div></div><div class="date-pill">12月1日 · 周二</div></header>
+      <section class="hero"><div><div class="hero-eyebrow">TUESDAY · 今日概览</div><h1>今天，安排得刚刚好。</h1><p>3 个日程、2 项家务、1 个习惯，都汇总在同一时间轴。</p><div class="hero-actions"><button class="primary demo" data-demo>＋ 新建日程</button><button class="secondary demo" data-demo>对 DSH 说出安排</button></div></div><div class="hero-progress"><div class="progress-ring"><strong>4/6</strong></div><span>今日已完成<br>还有 2 项待完成</span></div></section>
+      <div class="today-layout">
+        <main class="card timeline-card">
+          <div class="card-head"><strong>今日时间轴</strong><span>工作 · 生活 · 家务 · 维护</span></div>
+          <div class="all-day"><svg class="icon" style="width:16px;height:16px"><use href="#i-drop"/></svg><strong>全天提醒</strong> 清洗加湿器滤芯 <span class="tag mint" style="margin-left:auto">设备维护</span></div>
+          <div class="timeline">
+            <div class="time-row"><span>08:00</span></div><div class="time-row"><span>09:00</span></div><div class="time-row"><span>10:00</span></div><div class="time-row"><span>11:00</span></div><div class="time-row"><span>12:00</span></div><div class="time-row"><span>13:00</span></div><div class="time-row"><span>14:00</span></div><div class="time-row"><span>15:00</span></div><div class="time-row"><span>16:00</span></div><div class="time-row"><span>17:00</span></div><div class="time-row"><span>18:00</span></div><div class="time-row"><span>19:00</span></div><div class="time-row"><span>20:00</span></div>
+            <div class="timeline-event mint" style="top:44px;height:44px"><svg class="icon"><use href="#i-home"/></svg><div><strong>扫地、拖地</strong><small>09:00 — 09:45</small></div><span class="event-state">已完成 ✓</span></div>
+            <div class="timeline-event purple" style="top:88px;height:88px"><svg class="icon"><use href="#i-brief"/></svg><div><strong>产品方案评审</strong><small>10:00 — 12:00 · 会议室 B</small></div><span class="event-state">工作</span></div>
+            <div class="timeline-event coral" style="top:308px;height:44px"><svg class="icon"><use href="#i-medical"/></svg><div><strong>牙科复诊</strong><small>15:00 — 16:00 · 提前一天提醒</small></div><span class="event-state">个人</span></div>
+            <div class="timeline-event blue" style="top:484px;height:44px"><svg class="icon"><use href="#i-plant"/></svg><div><strong>给植物浇水</strong><small>19:00 · 每 4 天</small></div><span class="event-state">习惯</span></div>
+          </div>
+        </main>
+        <aside class="today-side">
+          <section class="card assistant"><div class="assistant-title"><svg class="icon"><use href="#i-chat"/></svg>对话式排程</div><p>不用逐个填写表单，直接告诉 DSH 你想怎么安排。</p><div class="assistant-input">下周二下午 3 点看医生，提前一天提醒我 <span style="margin-left:auto;color:#4c907c">发送 ↑</span></div><div class="suggestion">也可以试试：“把这个周六上午空出来。”</div></section>
+          <section class="card"><div class="card-head"><strong>今日待办</strong><span>2 / 4 完成</span></div><div class="task-list">
+            <div class="task-item done"><span class="task-check done"><svg class="icon" style="width:12px;height:12px"><use href="#i-check"/></svg></span><div class="task-copy">扫地、拖地<small>09:45 已完成</small></div></div>
+            <div class="task-item done"><span class="task-check done"><svg class="icon" style="width:12px;height:12px"><use href="#i-check"/></svg></span><div class="task-copy">购买咖啡豆<small>出门前已完成</small></div></div>
+            <div class="task-item"><button class="task-check demo" data-demo aria-label="完成购买滤芯"></button><div class="task-copy">购买加湿器滤芯<small>购物 · 今天到期</small></div><span class="tag coral">待办</span></div>
+            <div class="task-item"><button class="task-check demo" data-demo aria-label="完成阅读"></button><div class="task-copy">阅读 30 分钟<small>习惯 · 连续 6 天</small></div><span class="tag blue">晚间</span></div>
+          </div></section>
+          <section class="card mini-calendar"><div class="mini-month"><span>2026年 12月</span><span style="color:#8fa099">今天 1</span></div><div class="mini-grid">
+            <span class="week">日</span><span class="week">一</span><span class="week">二</span><span class="week">三</span><span class="week">四</span><span class="week">五</span><span class="week">六</span>
+            <span class="muted">29</span><span class="muted">30</span><span class="today">1</span><span class="has">2</span><span>3</span><span class="has">4</span><span>5</span>
+            <span>6</span><span>7</span><span>8</span><span>9</span><span class="has">10</span><span>11</span><span class="has">12</span><span>13</span><span>14</span><span>15</span><span class="has">16</span><span>17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span><span>24</span><span class="has">25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span><span>31</span><span class="muted">1</span><span class="muted">2</span>
+          </div></section>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- 本周时间盒 -->
+  <section class="scene scene-week" data-panel="week">
+    <div class="wrap">
+      <header class="scene-head"><div class="scene-brand"><div class="scene-logo"><svg class="icon"><use href="#i-calendar"/></svg></div><div><strong>本周计划</strong><small>时间盒与每日安排</small></div></div><div class="date-pill">11月30日 — 12月6日</div></header>
+      <section class="hero week-hero"><div><div class="hero-eyebrow">WEEK 49 · 本周时间盒</div><h1>把任务，放进真实的时间里。</h1><p>不仅知道要做什么，也能看到什么时候做、今天是否安排得太满。</p><div class="week-stats"><span class="week-stat"><strong>12</strong>个日程</span><span class="week-stat"><strong>4</strong>项维护</span><span class="week-stat"><strong>18.5h</strong>已规划</span><span class="week-stat"><strong>3</strong>段空闲</span></div></div><div class="hero-actions"><button class="primary demo" data-demo>智能安排未规划任务</button></div></section>
+      <div class="week-layout">
+        <aside>
+          <section class="card backlog"><div class="card-head"><strong>待安排</strong><span>3 项</span></div><div class="backlog-list">
+            <div class="backlog-item"><button class="demo" data-demo aria-label="安排整理报销">＋</button><strong>整理报销材料</strong><span>预计 45 分钟 · 周五前</span></div>
+            <div class="backlog-item"><button class="demo" data-demo aria-label="安排清洗洗衣机">＋</button><strong>清洗洗衣机</strong><span>预计 30 分钟 · 家务</span></div>
+            <div class="backlog-item"><button class="demo" data-demo aria-label="安排阅读">＋</button><strong>阅读第 4 章</strong><span>预计 60 分钟 · 学习</span></div>
+          </div><div class="load"><div class="load-title"><span>周二负荷</span><span>适中 · 68%</span></div><div class="load-bar"><span style="width:68%"></span></div><div class="load-title"><span>周五负荷</span><span>偏高 · 91%</span></div><div class="load-bar"><span style="width:91%;background:#df9b66"></span></div></div></section>
+          <section class="card selected-detail"><strong>牙科复诊</strong><p>周二 15:00 — 16:00<br>仁和口腔 · 车程约 25 分钟<br>提前一天和出发前 1 小时提醒</p><button class="small-button secondary demo" data-demo style="margin-top:9px">调整时间</button></section>
+        </aside>
+        <main class="card week-card">
+          <div class="week-toolbar"><strong>11月30日 — 12月6日</strong><div class="view-switch"><button>日</button><button class="active">周</button><button class="demo" data-demo>月</button></div></div>
+          <div class="week-head"><div></div><div class="week-day"><strong>一</strong><span>30</span></div><div class="week-day today"><strong>二</strong><span>1</span></div><div class="week-day"><strong>三</strong><span>2</span></div><div class="week-day"><strong>四</strong><span>3</span></div><div class="week-day"><strong>五</strong><span>4</span></div><div class="week-day"><strong>六</strong><span>5</span></div><div class="week-day"><strong>日</strong><span>6</span></div></div>
+          <div class="week-body">
+            <div class="week-hours"><div class="week-hour">08:00</div><div class="week-hour">09:00</div><div class="week-hour">10:00</div><div class="week-hour">11:00</div><div class="week-hour">12:00</div><div class="week-hour">13:00</div><div class="week-hour">14:00</div><div class="week-hour">15:00</div><div class="week-hour">16:00</div><div class="week-hour">17:00</div><div class="week-hour">18:00</div><div class="week-hour">19:00</div></div>
+            <div class="week-column"><div class="week-event purple" style="top:66px;height:66px"><strong>周报整理</strong>09:30 — 11:00</div><div class="week-event blue" style="top:484px;height:44px"><strong>健身</strong>19:00</div></div>
+            <div class="week-column"><div class="week-event mint" style="top:44px;height:44px"><strong>扫地拖地</strong>09:00</div><div class="week-event purple" style="top:88px;height:88px"><strong>方案评审</strong>10:00 — 12:00</div><div class="week-event coral selected" style="top:308px;height:44px"><strong>牙科复诊</strong>15:00</div><div class="week-event blue" style="top:484px;height:44px"><strong>植物浇水</strong>19:00</div></div>
+            <div class="week-column"><div class="week-event purple" style="top:44px;height:132px"><strong>深度工作</strong>09:00 — 12:00</div><div class="week-event amber" style="top:352px;height:44px"><strong>采购滤芯</strong>16:00</div></div>
+            <div class="week-column"><div class="week-event purple" style="top:264px;height:88px"><strong>项目沟通</strong>14:00 — 16:00</div><div class="week-event mint" style="top:484px;height:44px"><strong>清洗洗衣机</strong>19:00</div></div>
+            <div class="week-column"><div class="week-event purple" style="top:88px;height:88px"><strong>版本复盘</strong>10:00 — 12:00</div><div class="week-event amber" style="top:440px;height:44px"><strong>超市采购</strong>18:00</div></div>
+            <div class="week-column"><div class="week-event mint" style="top:44px;height:44px"><strong>衣物洗护</strong>09:00</div><div class="week-event blue" style="top:110px;height:66px"><strong>篮球</strong>10:30 — 12:00</div><div class="week-event coral" style="top:352px;height:88px"><strong>家庭聚餐</strong>16:00</div></div>
+            <div class="week-column"><div class="week-event mint" style="top:88px;height:44px"><strong>整理冰箱</strong>10:00</div><div class="week-event blue" style="top:308px;height:88px"><strong>阅读与周复盘</strong>15:00</div></div>
+          </div>
+          <div class="week-note"><svg class="icon" style="width:15px;height:15px"><use href="#i-chat"/></svg>对 DSH 说：“把周五下午空出来，把不重要的任务移到下周。”<button class="demo" data-demo style="margin-left:auto;border:0;background:transparent;color:#367765;font-size:9px">试试智能改期 →</button></div>
+        </main>
+      </div>
+    </div>
+  </section>
+
+  <!-- 智能自动化 -->
+  <section class="scene scene-auto" data-panel="auto">
+    <div class="wrap">
+      <header class="scene-head"><div class="scene-brand"><div class="scene-logo"><svg class="icon"><use href="#i-bolt"/></svg></div><div><strong>家庭自动化</strong><small>环境触发 · 日程联动</small></div></div><div class="date-pill">3 条规则运行中</div></header>
+      <section class="hero auto-hero"><div><div class="hero-eyebrow">WHEN · IF · THEN</div><h1>家，会在合适的时候提醒你。</h1><p>不只按时间安排，也能根据家庭环境和设备状态生成任务与建议。</p><div class="hero-actions"><button class="primary demo" data-demo>＋ 新建自动化</button><button class="secondary demo" data-demo>查看今日摘要</button></div></div><div class="week-stats"><span class="week-stat"><strong>5</strong>今日事件</span><span class="week-stat"><strong>2</strong>已生成任务</span><span class="week-stat"><strong>1</strong>待确认动作</span></div></section>
+      <div class="auto-layout">
+        <main>
+          <section class="card rule-main">
+            <div class="rule-title"><div><h2>湿度过高时，创建除湿任务</h2><p>客厅传感器与日程联动 · 今天触发 1 次</p></div><button class="switch on demo" data-switch aria-label="关闭湿度自动化" aria-checked="true"></button></div>
+            <div class="rule-flow">
+              <div class="rule-block"><div class="rule-icon"><svg class="icon"><use href="#i-sensor"/></svg></div><small>WHEN · 当发生</small><strong>客厅湿度高于 65%</strong><p>持续 30 分钟，避免短暂波动误触发</p></div>
+              <div class="rule-arrow">→</div>
+              <div class="rule-block if"><div class="rule-icon"><svg class="icon"><use href="#i-home"/></svg></div><small>IF · 并且满足</small><strong>当前在家</strong><p>且除湿机未运行，冷却时间内不重复提醒</p></div>
+              <div class="rule-arrow">→</div>
+              <div class="rule-block then"><div class="rule-icon"><svg class="icon"><use href="#i-bolt"/></svg></div><small>THEN · 就执行</small><strong>创建“开启除湿”任务</strong><p>加入今日日程，并发送一条汇总提醒</p></div>
+            </div>
+            <div class="rule-footer"><span>最近触发：今天 09:42 · 已生成任务</span><button class="demo" data-demo>编辑规则 →</button></div>
+          </section>
+          <div class="rule-pair">
+            <section class="card rule-mini"><div class="rule-mini-top"><div class="rule-mini-icon"><svg class="icon"><use href="#i-sensor"/></svg></div><button class="switch on demo" data-switch aria-label="关闭空气质量自动化" aria-checked="true"></button></div><h3>空气质量恶化时</h3><p>当 AQI 高于 100，创建通风或空气净化建议，并汇总相关房间数据。</p></section>
+            <section class="card rule-mini"><div class="rule-mini-top"><div class="rule-mini-icon"><svg class="icon"><use href="#i-home"/></svg></div><button class="switch on demo" data-switch aria-label="关闭洗衣机自动化" aria-checked="true"></button></div><h3>洗衣机程序结束时</h3><p>创建“晾晒衣物”任务；若 30 分钟未完成，再提醒一次。</p></section>
+          </div>
+        </main>
+        <aside class="card activity">
+          <div class="card-head"><strong>家庭动态</strong><span>演示数据</span></div>
+          <div class="sensor-grid"><div class="sensor warn"><strong>68%</strong><span>客厅湿度 · 偏高</span></div><div class="sensor"><strong>24.2°C</strong><span>客厅温度</span></div><div class="sensor"><strong>42</strong><span>空气质量 AQI</span></div><div class="sensor"><strong>运行中</strong><span>加湿器</span></div></div>
+          <div class="card-head"><strong>实时事件</strong><span>今天</span></div>
+          <div class="activity-list">
+            <div class="activity-item"><i class="activity-dot warn"></i><div><strong>客厅湿度超过阈值</strong><span>已创建“开启除湿”任务</span></div><time>09:42</time></div>
+            <div class="activity-item"><i class="activity-dot"></i><div><strong>洗衣机程序结束</strong><span>已加入今日日程</span></div><time>08:15</time></div>
+            <div class="activity-item"><i class="activity-dot"></i><div><strong>加湿器恢复正常水位</strong><span>缺水提醒已自动关闭</span></div><time>07:58</time></div>
+          </div>
+        </aside>
+      </div>
+      <section class="card auto-log"><div class="card-head"><strong>今日动作记录</strong><span>所有自动动作均可追溯</span></div><div class="log-row head"><span>时间</span><span>触发事件</span><span>执行动作</span><span>状态</span></div><div class="log-row"><span>09:42</span><span>客厅湿度 68%</span><span>创建除湿任务并提醒</span><span class="log-status">已执行</span></div><div class="log-row"><span>08:15</span><span>洗衣机程序结束</span><span>添加晾晒任务</span><span class="log-status">已执行</span></div><div class="log-row"><span>08:03</span><span>空气净化器建议</span><span>等待用户确认后开启</span><span class="log-status pending">待确认</span></div></section>
+    </div>
+  </section>
+
+  <div id="toast" class="toast">这是概念预览：正式版会在这里打开对应功能。</div>
+  <script>
+    const panels = [...document.querySelectorAll('[data-panel]')]
+    const tabs = [...document.querySelectorAll('[data-scene]')]
+    const names = new Set(panels.map(panel => panel.dataset.panel))
+    function showScene(name) {
+      const selected = names.has(name) ? name : 'today'
+      panels.forEach(panel => panel.classList.toggle('active', panel.dataset.panel === selected))
+      tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.scene === selected))
+    }
+    tabs.forEach(tab => tab.addEventListener('click', () => { history.replaceState(null,'',`#${tab.dataset.scene}`); showScene(tab.dataset.scene) }))
+    window.addEventListener('hashchange', () => showScene(location.hash.slice(1)))
+    showScene(location.hash.slice(1))
+    let timer
+    document.querySelectorAll('[data-demo]').forEach(button => button.addEventListener('click', () => {
+      const toast = document.getElementById('toast')
+      toast.classList.add('show')
+      clearTimeout(timer)
+      timer = setTimeout(() => toast.classList.remove('show'), 2000)
+    }))
+    document.querySelectorAll('[data-switch]').forEach(button => button.addEventListener('click', () => {
+      const on = button.classList.toggle('on')
+      button.setAttribute('aria-checked', String(on))
+    }))
+  </script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Home maintenance",
-    "description": "Open Home maintenance in the left sidebar to track humidifier care and other recurring household tasks, completion dates, and calendar schedules. Add custom recurring tasks as needed. Data stays in this browser; background notifications, smart-home integrations, and device control are not included."
+    "title": "Daily",
+    "description": "Open Daily in the left sidebar for a today timeline, weekly timebox, to-dos and home care, plus automation rules driven by simulated sensors. Data stays in this browser; this version connects no real devices and controls no devices."
   }
 }

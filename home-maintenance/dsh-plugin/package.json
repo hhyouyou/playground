@@ -1,8 +1,8 @@
 {
   "name": "@local/dsh-home-maintenance",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "private": true,
-  "description": "A local-first household maintenance page for DeepSeek Harness.",
+  "description": "A local-first daily schedule, to-do and home-care page for DeepSeek Harness.",
   "type": "module",
   "exports": {
     ".": "./index.js",
